@@ -1,0 +1,275 @@
+# Change Proposal: Make change-to-merge usable by other people
+
+## Summary
+
+change-to-merge is an agent skill that carries a change from an issue or a request to merged pull requests. Its text fits the environment of one person. This proposal makes it a plugin for Claude Code and Codex that every user of [deep-review](https://github.com/josephjang/deep-review) can install. deep-review stays required. [Orca](https://github.com/stablyai/orca), a program that starts and supervises separate agent sessions, becomes optional. The order of the steps, the approval points and the stop points do not change.
+
+## Problem
+
+The maintainer of this repository has used the skill on their own machines, as a copied folder. Five things keep other people from it.
+
+### It assumes Orca
+
+Steps 2 and 4 give the design and the implementation to a worker, a separate session that Orca starts. The section "Work in a separate session" names only Orca's commands. The text does not say what the driver, the session that runs the skill, does without Orca. The work itself does not need Orca. On the maintainer's machine, 8 of the 21 sessions that ran the merge command used no worker.
+
+### It contains rules for one machine and one repository
+
+- Step 0 and both references work around the keyring of one Linux desktop.
+- The Claude reference starts a review with `setsid`, a command that macOS does not have.
+- Step 0 names `.git/info/exclude`. In a linked worktree, `.git` is a file, so that path does not exist.
+- The Claude reference takes the engine of deep-review, its program, from the newest folder of the plugin cache. The cache also keeps versions that are not installed.
+- Four sentences are only for the repository of deep-review itself.
+- Three example phrases are in Korean.
+
+### Nobody can choose the models
+
+The references name a model and an effort for each kind of work. A user who does not have one of those models, or who wants a lower cost, must edit the installed text. The next update replaces that edit.
+
+### There is nothing to install
+
+The skill had no repository, no license and no README. The copies on the maintainer's machines were made by hand, so a correction on one machine did not reach the others.
+
+### One rule is out of date
+
+Step 5 asks for the sections Motivation, Modifications and Result, also where the repository has a template for pull requests. The maintainer decided on 2026-12-25 that the format of the repository comes first.
+
+## Goals
+
+- A user of deep-review installs the skill with the plugin commands of their runtime, Claude Code or Codex.
+- That user carries a change to merged pull requests without Orca.
+- Every user runs the same text, the maintainer included, and updates arrive through the plugin.
+- A user chooses the models without an edit of the installed text.
+- A reader can see from the history that the workflow did not change.
+
+## Non-Goals
+
+### NG1: No use without deep-review
+
+A review without deep-review needs a second procedure with its own tests.
+
+### NG2: No change of the workflow
+
+Three known improvements are issues:
+
+- [change-to-merge#1](https://github.com/josephjang/change-to-merge/issues/1): the force push that step 8 needs when the base moved.
+- [change-to-merge#2](https://github.com/josephjang/change-to-merge/issues/2): lower default models and effort for Claude Code.
+- [change-to-merge#3](https://github.com/josephjang/change-to-merge/issues/3): a driver on a strong model that writes explanations itself.
+
+If they were part of this change, nobody could tell which part made a later run behave differently.
+
+### NG3: No license for deep-review
+
+deep-review has no license file today. The maintainer decides about it separately. The README says that the license of this repository covers this repository only.
+
+### NG4: No other skill in this repository
+
+Skills and programs that start change-to-merge stay where they are.
+
+### NG5: No CI yet
+
+The repository has no program to build or to test. The checks of this change run by hand, and the pull request lists them. Revisit this when a pull request breaks something that an automatic check can find.
+
+## Requirements
+
+### R1: Each step works without Orca
+
+Where the text gives work to a worker, it also says who does that work without Orca. The driver makes a small design or implementation itself. A large one goes to one subagent, an agent that the runtime starts inside the driver's session. The subagent gets the same spec file as a worker, the file that holds its whole task. Work for which the request names another model also goes to a subagent.
+
+"Large" has the meaning that the section "Work in a separate session" gives today: the work is long, or it fills the context of the driver. The driver says in one line which way it chose and why.
+
+Step 0 finds out once whether Orca is available. It is available when the session has the `orchestration` skill and the Orca executable of that skill runs.
+
+### R2: A request for a separate session gets an answer without Orca
+
+The driver says that Orca is not available. It writes the spec file and gives the command that starts a new session with this skill and that file. It does not start a subagent in place of that session.
+
+### R3: With Orca, nothing changes
+
+The same work goes to workers, with the same launch command, the same spec file and the same commands for corrections and questions.
+
+### R4: The workflow keeps its steps, approvals and stops
+
+Each rule of the first commit is in the new text with the same meaning, except where this proposal moves, removes or changes it. The pull request lists those exceptions.
+
+### R5: The words that other text uses stay
+
+Text outside this repository starts the skill and quotes it. These stay as they are:
+
+- the name `change-to-merge`;
+- the numbers and the subjects of steps 0 to 9, and the heading "Merge-ready" in step 9;
+- the phrases "delegated design approval" and "a grant of full autonomy", and the unattended flow with one `review --fix` command;
+- the folder `.audit/` for the decision log, the spec files and the output of checks.
+
+### R6: A settings file chooses the models
+
+Each user can have one file. Its path is `$XDG_CONFIG_HOME/change-to-merge/config.toml`, or `~/.config/change-to-merge/config.toml` when that variable is not set. On Windows it is `%APPDATA%\change-to-merge\config.toml`. The file starts with `schema = 1`. A table named `[claude.<work>]` or `[codex.<work>]` can set `model`, `effort` or both. The file holds nothing else: deep-review has its own settings for the models of its workers. Table 1 gives the names of the work.
+
+```toml
+schema = 1
+
+[claude.implementation]
+effort = "high"
+```
+
+Table 1. The kinds of work that have a model and an effort.
+
+| Name | Work |
+|---|---|
+| `design` | Step 2: the design and the proposal |
+| `design-review` | Step 2: the decisions and their options. Step 3: the review of the design. Step 8: the independent re-review of fixes |
+| `implementation` | Step 4: the implementation |
+| `writing` | Step 7: explanations and recommendations. Descriptions of pull requests |
+| `diagnosis` | The check of the code before the driver calls a refusal or a failure of the engine a defect |
+| `gate` | Step 6: the two readers of a judgment sheet |
+
+### R7: The order of the values is fixed
+
+A model or an effort in the request comes first, then the settings file, then the default in the reference. The defaults are the values that the references have today. The Claude reference has no value for the re-review of step 8, so that work takes the value of the design review. A value in the file also replaces the variants of its default, such as a higher effort for complex work. The values are for work that the driver gives to a worker or a subagent.
+
+The work goes on when a value cannot be used. For a name that the skill does not know, or a file that is not valid TOML, the driver says so and uses the defaults. For a model that is not available, it says so and uses the model of its own session.
+
+### R8: The format of the repository comes first in a pull request
+
+Step 5 follows the format that the repository defines, in a template or in its documents. Where the repository defines none, the description has the sections Motivation, Modifications and Result. It is still written for an engineer who is new to the code.
+
+### R9: The text holds nothing for one person, one machine or one repository
+
+The text has no workaround for a keyring, no Korean phrase and no rule for the repository of deep-review. It has no command or path that fails on Linux, macOS or Windows. The path of the exclude file of Git comes from `git rev-parse --git-path info/exclude`. Personal rules go to the instruction files of that person, which the runtimes load in each session.
+
+### R10: The Claude reference finds and runs the engine the same way on each system
+
+It takes the folder of the installed version from `claude plugin list --json`, in the field `installPath`. It starts a long command as a background command of Claude Code, with the longest time limit. When the limit stops a review, the driver runs the same command again, and the engine continues from its record.
+
+### R11: The rule for the repository of deep-review moves there first
+
+`AGENTS.md` of deep-review gets the rule that the four sentences hold today. A review of a pull request of that repository uses the engine in that pull request. The checks of a fix pass build `dist/` again. So `publish` and `answer` use a copy of the engine outside the worktree, from the head of the pull request. That change is merged before the new text replaces a copy of the skill that is in use.
+
+### R12: The skill installs as a plugin in both runtimes
+
+In a clean home directory, the commands of the README install the plugin, and the skill starts by the names that the README gives. In Claude Code these are `/change-to-merge` and `/change-to-merge:change-to-merge`. In Codex it is `$change-to-merge:change-to-merge`. The plugin for Claude Code declares deep-review as a dependency.
+
+### R13: A new user finds what they need in the README
+
+The README is in English and gives:
+
+- what the skill does, and where it stops for the user;
+- what it needs: deep-review, Node 26 or newer, git, and `gh` with a login;
+- the cost: one review with its fixes can cost tens of USD. In Claude Code the budget of deep-review limits it. Codex reports no cost;
+- the installation, with the marketplace of deep-review first, and the way to get updates;
+- the settings file, with an example;
+- what Orca adds;
+- what was not tested: a full run in Codex, and each run on macOS and Windows;
+- the license.
+
+### R14: The repository has a license and rules for its editors
+
+`LICENSE` is the MIT license with the copyright holder Jeongho Jang. `CLAUDE.md` imports `AGENTS.md`, which says three things. The text is for every user, so it names no person, no machine and no private path. The words of R5 change only with a change proposal. The skill is a prompt, so nobody reformats it for style.
+
+### R15: The maintainer decides each step that is hard to undo
+
+The driver asks before each merge, before it deletes a copy of the skill that is in use, and before the repository becomes public. For the last question it shows the results of the checks, the README, and the fact that deep-review has no license.
+
+## Decisions
+
+The maintainer made decisions D1 to D10 on 2026-12-29. The writer of this proposal made the others.
+
+### D1: deep-review stays required
+
+Both tools could be optional. The skill would then need a second way to review, with its own tests. Only 1 of the 21 sessions in "It assumes Orca" used neither tool. A new user pays for this choice: they install Node 26 and deep-review first, and each review costs money.
+
+### D2: One text for every user
+
+A private copy beside the public one would keep the habits of the maintainer. Each correction would then need two edits. The personal parts have a place already: the instruction files and the other skills of that person.
+
+### D3: A repository of its own
+
+A collection of skills would also install skills that the user did not ask for. As a part of the plugin of deep-review, this skill would reach everyone who wants only the review.
+
+### D4: Without Orca, the size of the change decides
+
+A subagent for each change keeps the context of the driver small, but a small change then pays for a handover and a check. A separate process, `claude -p` or `codex exec`, is closest to a worker. It cannot ask a question during the work, and it needs its own permissions. In the recorded sessions without Orca, the driver made the small changes, and a subagent made the two large ones.
+
+### D5: A settings file for each user
+
+The other ways were values in the request or in the user's instruction file, and a text with no model names. The file makes the values easy to find. A second file in the repository under work was rejected. The plan of the user decides which models are available, and a file in a repository could raise the cost of another person.
+
+### D6: The history starts with the text as it was
+
+The first commit holds the text in use until today, byte for byte. The pull request then shows each change of a rule. A history that starts with the new text would keep the old one private, but nobody could compare the two.
+
+### D7: The MIT license, for this repository only
+
+Apache-2.0 also gives a license for patents, but it is longer and asks for a notice in each changed file. The same license for deep-review and for change-proposal was an option too. The maintainer decides about those later.
+
+### D8: Installation as a plugin
+
+A clone with a link keeps the short name in both runtimes, but each machine needs its own `git pull`. A plugin together with `npx skills add` reaches more agents, but the skill can then appear twice.
+
+### D9: No version number
+
+As with deep-review, the installed copy follows the last commit of the main branch. Numbered versions need a release step for each correction. Revisit this when a user must stay on an older text.
+
+### D10: One full run before the publication, in Claude Code
+
+The pull request of this proposal is the test. The new text carries it from step 6 to merge-ready, and the maintainer approved the cost of that one review with its fixes. In Codex only the installation is tested, and the README says so. The other options were a second full run in Codex, and no full run.
+
+### D11: The full run goes without Orca
+
+The way without Orca is new, and the way with Orca has been in use. The run starts the skill of the pull request by its full name, `/change-to-merge:change-to-merge`. The short name starts a copy in a skills folder when one exists, not the plugin.
+
+### D12: One set of manifests for both runtimes
+
+Codex also reads the manifests in `.claude-plugin/`. It installed the skill from them alone, and a second set for Codex changed only the version that Codex shows. Revisit this when Codex stops reading them.
+
+### D13: The user adds the marketplace of deep-review first
+
+Without it, `claude plugin install` ends with exit code 0 and a warning, and the plugin does not load. The marketplace of this repository could also list deep-review. A user who already has deep-review would then get it twice, because the name of an installed plugin includes its marketplace.
+
+### D14: A background command replaces `setsid`
+
+The skill of deep-review starts a review this way too. Two other ways were rejected:
+
+- `setsid` on Linux and a background command elsewhere. The full run would then test only the first of them.
+- A small Node program that starts a process apart from the session. It would be the only program in this repository.
+
+Claude Code stops a background command after at most 2 hours, unless the user raises that limit. Of 62 recorded reviews, half ran for 40 minutes or less without a break, and one ran for more than 2 hours.
+
+## Risks
+
+### RK1: No check runs on macOS or Windows
+
+All checks run on Linux. The first user on another system can meet a fault that no check found. The README says so.
+
+### RK2: A review stops when the session ends
+
+A process that `setsid` started went on after the end of the session, and a background command does not. The engine keeps the finished work in its record, so the same command continues the review. The work that was in progress starts again and costs money again.
+
+### RK3: The default models become old
+
+Providers replace their models. The names `opus` and `fable` follow the newest version, and the names of the Codex models do not. With the settings file, a user can change a model before the text does.
+
+### RK4: A fault in the text reaches every user at once
+
+Users get the main branch. So each change of the text goes through a pull request with a review.
+
+## Verification
+
+No check of the new text has run yet. These checks decide whether the work is done:
+
+1. A reader who did not write the new text compares it with the first commit, rule by rule (R1, R3, R4, R5 and R8).
+2. A search of the text finds nothing that R9 excludes.
+3. The commands of the README run in clean home directories, for Claude Code and for Codex (R12 and R13). Until the publication, the path of a checkout stands in for the name on GitHub.
+4. New sessions name the model and the effort that they would use (R6 and R7). There are five cases: no file, one value in the file, a model in the request, an unknown name in the file, and invalid TOML.
+5. The full run (D10 and D11) covers R1, R9 and R10.
+
+The facts in Table 2 come from tests with a draft of the plugin and with small test plugins. The tests ran on 2026-12-29 on Linux, with Claude Code 2.1.358 and Codex 0.180.0.
+
+Table 2. What the tests before this proposal showed.
+
+| Question | Result |
+|---|---|
+| Can the root of the repository be the plugin, with the skill in `skills/change-to-merge/`? | Yes, in both runtimes |
+| Does Claude Code install deep-review as a dependency? | Yes, when the user added its marketplace. The manifest names the dependency with its marketplace, and the marketplace of this repository allows it in `allowCrossMarketplaceDependenciesOn` |
+| Does Codex need manifests of its own? | No |
+| Does the short name start the skill of a plugin in Claude Code? | Yes, but a skill with the same name in a skills folder comes first |
+| Does `claude plugin list --json` give the folder of the installed version? | Yes, in `installPath` |
