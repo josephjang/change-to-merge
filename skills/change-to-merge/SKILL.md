@@ -61,7 +61,7 @@ The file starts with `schema = 1`. A table `[claude.<work>]` or `[codex.<work>]`
 
 A model or an effort in the request comes first, then the file, then the default in the runtime reference. A field in the file replaces that field in each variant of its default, such as a higher effort for complex work. A field that the file does not set keeps its default, with its variants. For example, `model = "sonnet"` under `[claude.writing]` gives `sonnet` with `high`, and `xhigh` for complex questions. These values are for work that you give to a worker or a subagent. The model also decides whether you do small work yourself (Work in a separate session).
 
-When a value cannot be used, the work goes on. For a table or a key that this skill does not know, say so and ignore that entry. For a file that is not valid TOML, or whose `schema` is missing or not 1, say so and ignore the file. For a model that is not available, the rule above for an unavailable capability applies.
+When a value cannot be used, the work goes on. For a table or a key that this skill does not know, say so and ignore that entry. For a file that is not valid TOML, or whose `schema` is missing or not 1, say so and ignore the file. For a model that is not available, or an effort that is not known or that the selected model does not take, the rule above for an unavailable capability applies. For an effort, this means: say so, and use the default effort of that work, or the nearest one that the model takes.
 
 ## Work in a separate session
 
