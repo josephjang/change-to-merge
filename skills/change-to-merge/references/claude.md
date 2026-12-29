@@ -35,10 +35,10 @@ If the user requests a Codex worker, use that worker's runtime reference for its
 
 ## Long-running commands
 
-Run the engine commands `review` and `answer` as background commands of the Bash tool. Set the longest time limit that the tool takes explicitly, because the default limit is shorter. Keep the stdout and the stderr of each attempt in files of its own under `.audit/`. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime, approved flags and attempt number):
+Run the engine commands `review` and `answer` as background commands of the Bash tool, or of the PowerShell tool when the session runs commands with it. Set the longest time limit that the tool takes explicitly, because the default limit is shorter. Keep the stdout and the stderr of each attempt in files of its own under `.audit/`. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime, approved flags and attempt number):
 
 ```sh
 node <engine> review --runtime claude --pr <n> [--fix] > .audit/gate/review-1.stdout 2> .audit/gate/review-1.stderr
 ```
 
-Use distinct output paths for each command or attempt. Claude Code reports the exit of a background command, with its exit code; then read the two files. Read phase lines and failures in the stderr file while the command runs. In a session that ends with its turn, such as `claude -p`, do not end the turn while a command runs. When the time limit stops a review, run the same command again, with new output paths: the engine continues from its record. If the Bash tool cannot run a command in the background, watch the command's logs and terminal exit using the available authorized tools. Resume the same review on interruption, never restart a completed phase.
+Use distinct output paths for each command or attempt. Claude Code reports the exit of a background command, with its exit code; then read the two files. Read phase lines and failures in the stderr file while the command runs. In a session that ends with its turn, such as `claude -p`, do not end the turn while a command runs. When the time limit stops a review, run the same command again, with new output paths: the engine continues from its record. If the tool cannot run a command in the background, watch the command's logs and terminal exit using the available authorized tools. Resume the same review on interruption, never restart a completed phase.
