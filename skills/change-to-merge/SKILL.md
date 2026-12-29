@@ -95,7 +95,7 @@ Take this way when Orca is not available, or when the request chooses it. Say in
 - Give work for which the request names another model to a subagent too.
 - Run the gates and the runs of deep-review with their fixes yourself.
 - A worker of the other runtime, such as a Codex worker in Claude Code, needs Orca. Do not start one, and say why.
-- When the user asks for a separate session, say that Orca is not available, or that the request chose the way without it. Write the spec file and give the two commands below, then stop. Do not start a subagent in place of that session. Each command starts a new session with this skill on that file, one for each runtime. `<spec file>` is its absolute path. Keep each prompt in single quotes: inside double quotes, a shell such as bash or PowerShell reads `$change` as a variable. In cmd.exe, which does not read `$` and does not take single quotes, use double quotes instead.
+- When the user asks for a separate session, say that Orca is not available, or that the request chose the way without it. Write the spec file and give the two commands below, then stop. Do not start a subagent in place of that session. Each command starts a new session with this skill on that file, one for each runtime. `<spec file>` is its absolute path. Keep each prompt in single quotes: inside double quotes, a shell such as bash or PowerShell reads `$change` as a variable. When the path holds an apostrophe, escape it for the user's shell: as `'\''` in a POSIX shell, and as `''` in PowerShell. In cmd.exe, which does not read `$` and does not take single quotes, use double quotes instead.
 
 ```sh
 claude '/change-to-merge:change-to-merge <spec file>'
