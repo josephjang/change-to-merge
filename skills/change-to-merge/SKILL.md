@@ -46,6 +46,23 @@ The driver can run on a fast model; send judgment and prose to a stronger model 
 - The driver keeps the decisions it owns: what to run, the order, when to ask the user. It also checks every result. A report from an agent or a worker is not a check.
 - deep-review's own workers take their models from the engine's role policy and its `--strong-model` and `--fast-model` flags. The driver's model does not change the quality of the review.
 
+### The settings file
+
+Each user can choose the models in one file: `change-to-merge/config.toml` in the folder that `XDG_CONFIG_HOME` names, or in `.config` in the home folder when that variable is not set. On Windows, it is `change-to-merge\config.toml` in the folder that `APPDATA` names. Step 0 reads it.
+
+```toml
+schema = 1
+
+[claude.implementation]
+effort = "high"
+```
+
+The file starts with `schema = 1`. A table `[claude.<work>]` or `[codex.<work>]` can set `model`, `effort`, or both. `<work>` is a name of the column Name in the runtime reference: `design`, `design-review`, `implementation`, `writing`, `diagnosis` or `gate`. In a `claude` table, `model` is a name that both the Agent tool and `claude --model` take, such as `opus`; another value counts as a model that is not available. In a `codex` table, `model` is the name of a Codex model. It applies to a Codex worker, and to a subagent only where the subagent tool of Codex takes a model. The file holds nothing else: deep-review has its own settings for the models of its workers.
+
+A model or an effort in the request comes first, then the file, then the default in the runtime reference. A field in the file replaces that field in each variant of its default, such as a higher effort for complex work. A field that the file does not set keeps its default, with its variants. For example, `model = "sonnet"` under `[claude.writing]` gives `sonnet` with `high`, and `xhigh` for complex questions. These values are for work that you give to a worker or a subagent. They also decide whether you do small work yourself (Work in a separate session).
+
+When a value cannot be used, the work goes on. For a table or a key that this skill does not know, say so and ignore that entry. For a file that is not valid TOML, or whose `schema` is missing or not 1, say so and ignore the file. For a model that is not available, the rule above for an unavailable capability applies.
+
 ## Work in a separate session
 
 When Orca is available (step 0), use a separate Orca session (the `orchestration` skill) in these cases, unless the request chooses the way without Orca:
@@ -98,6 +115,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 - Keep a decision log, worker specs and working files in `.audit/`, which you add to `.git/info/exclude`. Never commit them.
 - Before a run of deep-review on another repository, compare the selected installed engine or plugin with the latest release. When it is older, say so and offer to update it.
 - Find out once whether Orca is available: the session has the `orchestration` skill, and the Orca executable of that skill reports that Orca runs. A request can choose the way without Orca also when Orca is available.
+- Read the settings file (Who does each step) when it exists.
 
 ## 1. Frame
 
@@ -116,7 +134,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 
 ## 3. Review the design before the code lands
 
-For a non-trivial design, spawn a fresh read-only agent on the strongest model. Give it the proposal, the code it relies on, and the repository's principles, but not your reasoning. Ask for findings ranked by severity, each with file:line evidence and the smallest amendment. For a consequential design, spawn two such agents apart, and treat the findings both agree on first.
+For a non-trivial design, spawn a fresh read-only agent on the model for `design-review` (by default, the strongest model). Give it the proposal, the code it relies on, and the repository's principles, but not your reasoning. Ask for findings ranked by severity, each with file:line evidence and the smallest amendment. For a consequential design, spawn two such agents apart, and treat the findings both agree on first.
 
 - Decide every finding: accept and amend, reject with a reason, or defer with a reason and a follow-up condition. Record each disposition, including low findings. A reviewer supplies evidence, not the decision. Ask about material design choices; get the user's approval before deferring any unresolved high or medium finding.
 - Make each accepted high or medium finding its own amendment commit, with the reason in its body. Low findings can share one commit.

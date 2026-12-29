@@ -6,6 +6,17 @@ Read this reference when the driver is Codex. It supplements the shared steps in
 
 Use the strongest appropriate Codex model available for judgment tasks, and a fast model for driver commands. Prefer `gpt-6.3-astra` for design, independent review, and implementation when available: use `medium` to start for routine implementation, explanations, and PR descriptions (stepping up to `high` for multi-file or complex implementation), and `xhigh` by default for design, consequential review, and gate judgments (stepping up to `max` for hard multi-file PRs or complex architecture, or `gpt-6.2-astra` at `xhigh` when optimizing cost on complex PRs). Do not use `persistent` by default for routine design or implementation; reserve it for explicit multi-hour autonomous verification loops or large migrations. Because `gpt-6.3-astra` has an observed minor regression in overriding warnings or exceeding requested scope, do not skip post-implementation diff review (step 4) or independent review (steps 3 and 8). Use `gpt-6.2-sol` (`medium` to `high`; avoid `max`) or the configured driver for routine commands. The user's named runtime, model and effort override these defaults.
 
+The column Name gives the name of the work in the settings file (SKILL.md). The paragraph above gives the variants of each default.
+
+| Name | Work | Model / effort |
+| --- | --- | --- |
+| `design` | Step 2 design and proposal | `gpt-6.3-astra` / `xhigh` |
+| `design-review` | Step 2 decisions, step 3 design review, step 8 re-review of fixes | `gpt-6.3-astra` / `xhigh` |
+| `implementation` | Step 4 implementation | `gpt-6.3-astra` / `medium` |
+| `writing` | Step 7 explanations, PR descriptions | `gpt-6.3-astra` / `medium` |
+| `diagnosis` | Engine refusal/failure diagnosis | `gpt-6.3-astra` / `high` |
+| `gate` | Gate judgment sheet | `gpt-6.3-astra` / `xhigh` |
+
 - Use the native subagent tools exposed by the session for decisions, independent design review, explanations, PR prose, and engine-refusal diagnosis. Give each independent reviewer the proposal and evidence separately; do not share another reviewer's reasoning. Set the model and reasoning effort only when those fields are supported. For read-only assignments tell the agent not to modify files or external state; use read-only permissions where supported. Review its results yourself. To give a subagent answers and corrections, continue it with the session's tool that sends it more input, when there is one.
 - For design/proposal and implementation, use separate Orca workers as the shared workflow specifies; without Orca, the shared workflow says who does them. Load the `orchestration` skill and its version-matched guide. Use the selected Orca executable, the available Codex model IDs and supported effort (check the guide or CLI help instead of guessing). Usual launch:
 
