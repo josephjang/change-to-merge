@@ -138,7 +138,7 @@ A table `[claude.<work>]` or `[codex.<work>]` sets `model`, `effort`, or both, f
 | `diagnosis` | The check of the code before the driver calls a refusal or a failure of the engine a defect |
 | `gate` | The two readers of a judgment sheet (step 6) |
 
-In a `claude` table, `model` is a name that the Agent tool and `claude --model` both take, such as `opus` or `sonnet`. In a `codex` table, it is the name of a Codex model. That model reaches a Codex worker, and it reaches a subagent only when the subagent tool of the Codex session takes a model. Otherwise the subagent runs on the model of your session. A model or an effort in your request comes first, then the file, then the default. A field that the file does not set keeps its default. The models of the workers of deep-review are not in this file; deep-review has its own settings.
+In a `claude` table, `model` is a name that the Agent tool and `claude --model` both take, such as `opus` or `sonnet`. In a `codex` table, it is the name of a Codex model. That model reaches a Codex worker, and it reaches a subagent only when the subagent tool of the Codex session takes a model. Otherwise the subagent runs on the model of your session. A model or an effort in your request comes first, then the file, then the default. A field that the file does not set keeps its default. An effort does not apply to small work that the driver does itself; see "With Orca and without". The models of the workers of deep-review are not in this file; deep-review has its own settings.
 
 ## With Orca and without
 
@@ -146,7 +146,7 @@ In a `claude` table, `model` is a name that the Agent tool and `claude --model` 
 
 With Orca, the skill gives the design and the implementation to a worker in a separate session, with its own context and model. A worker can also be of the other runtime, such as a Codex worker for a driver in Claude Code. You can ask for a separate session, and the skill sends corrections and questions through Orca.
 
-Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. Otherwise one subagent in the same session makes it. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file and gives you a command for each runtime that starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
+Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. It then works at the effort of your session. When your request or the settings file sets an effort for that work, the driver says that it does not apply it. In each other case, one subagent in the same session makes the design or the implementation. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file and gives you a command for each runtime that starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
 
 ## What was not tested
 
