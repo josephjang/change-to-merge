@@ -136,7 +136,7 @@ A table `[claude.<work>]` or `[codex.<work>]` sets `model`, `effort`, or both, f
 | `diagnosis` | The check of the code before the driver calls a refusal or a failure of the engine a defect |
 | `gate` | The two readers of a judgment sheet (step 6) |
 
-In a `claude` table, `model` is a name that the Agent tool and `claude --model` both take, such as `opus` or `sonnet`. In a `codex` table, it is the name of a Codex model. A model or an effort in your request comes first, then the file, then the default. A field that the file does not set keeps its default. The models of the workers of deep-review are not in this file; deep-review has its own settings.
+In a `claude` table, `model` is a name that the Agent tool and `claude --model` both take, such as `opus` or `sonnet`. In a `codex` table, it is the name of a Codex model. That model reaches a Codex worker, and it reaches a subagent only when the subagent tool of the Codex session takes a model. Otherwise the subagent runs on the model of your session. A model or an effort in your request comes first, then the file, then the default. A field that the file does not set keeps its default. The models of the workers of deep-review are not in this file; deep-review has its own settings.
 
 ## With Orca and without
 
