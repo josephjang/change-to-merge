@@ -2,7 +2,7 @@
 
 ## Summary
 
-change-to-merge is an agent skill that carries a change from an issue or a request to merged pull requests. Its text fits the environment of one person. This proposal makes it a plugin for Claude Code and Codex that every user of [deep-review](https://github.com/josephjang/deep-review) can install. deep-review stays required. [Orca](https://github.com/stablyai/orca), a program that starts and supervises separate agent sessions, becomes optional. The order of the steps, the approval points and the stop points do not change.
+change-to-merge is an agent skill that carries a change from an issue or a request to merged pull requests. Its text fits the environment of one person. This proposal makes it a plugin for Claude Code and Codex that every user of [deep-review](https://github.com/josephjang/deep-review) can install. deep-review stays required. [Orca](https://github.com/stablyai/orca), a program that starts and supervises separate agent sessions, becomes optional. The order of the steps, the approval points and the stop points do not change, except as R4 lists.
 
 ## Problem
 
@@ -104,7 +104,9 @@ Each rule of the first commit is in the new text with the same meaning, except w
 - When the runtime cannot continue a subagent, a correction goes to one new subagent (R16). In step 4 of the first commit, a correction never starts the agent again.
 - The Codex default for `diagnosis`, `gpt-6.3-astra` with `high`, is new (R7). The Codex reference of the first commit names no value for it.
 - The Claude reference drops the exit file and the renewal of the Monitor tool (R10). Claude Code reports the exit of a background command itself.
-- When the request includes a review, step 0 resolves the engine of deep-review (R10). The first commit resolves it only in step 6.
+- When the request includes a review, step 0 resolves the engine of deep-review (R10). The first commit resolves it only in step 6. So the stop for a missing engine comes earlier.
+- The driver stops before a review in Claude Code when background commands are not available (R10). The first commit had no such stop.
+- Step 3 uses the model for `design-review` (R7). The first commit asked for the strongest model there, but its Claude reference named `opus`.
 - Step 0 compares two plugins with the newest version that the marketplace of each offers: the installed deep-review, and this skill. It leaves this skill out when the skill was loaded from a folder. The first commit compares only deep-review, with its latest release, and deep-review has no releases.
 
 ### R5: The words that other text uses stay
