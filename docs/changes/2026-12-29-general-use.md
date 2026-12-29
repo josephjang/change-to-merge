@@ -177,7 +177,7 @@ The README is in English and gives:
 - what it needs: deep-review, Node 26 or newer, git, and `gh` with a login;
 - the cost: one review with its fixes can cost tens of USD. In Claude Code the budget of deep-review limits it. Codex reports no cost;
 - the installation, with the marketplace of deep-review first, and the way to get updates;
-- an allow rule in Claude Code for the commands of the deep-review engine, so that an unattended run does not stop at a permission prompt. The full run tests this rule;
+- an allow rule in Claude Code for the commands of the deep-review engine, so that an unattended run does not stop at a permission prompt for one of them. The full run tests this rule. The README also says that the other commands of a run need approval of their own;
 - the settings file, with an example;
 - what Orca adds;
 - what was not tested: a full run in Codex, steps 2 to 4 without Orca, and each run on macOS and Windows;

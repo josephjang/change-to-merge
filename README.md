@@ -90,7 +90,9 @@ In Codex, `codex plugin marketplace upgrade change-to-merge` and `codex plugin m
 
 ## An allow rule for the engine
 
-The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. Claude Code asks before each such command, so an unattended run stops at the first one. An allow rule in `~/.claude/settings.json` lets the commands run without a prompt.
+The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. In the default permission mode, Claude Code asks before each command that no rule allows, except for some commands that only read, such as `ls`. An unattended run stops at the first such question. The allow rule below, in `~/.claude/settings.json`, covers only the commands of the engine.
+
+An unattended run also needs approval for its other commands, such as `claude plugin list`, `gh`, `git push` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. A rule that allows every `git push` also allows a force push.
 
 To write the rule, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. For example:
 
