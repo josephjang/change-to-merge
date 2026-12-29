@@ -94,7 +94,7 @@ In Codex, `codex plugin marketplace upgrade change-to-merge` and `codex plugin m
 
 The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. In the default permission mode, Claude Code asks before each command that no rule allows, except for some commands that only read, such as `ls`. An unattended run stops at the first such question. The two allow rules below, in `~/.claude/settings.json`, cover only the commands of the engine and the files in `.audit/`.
 
-An unattended run also needs approval for its other commands, such as `claude plugin list`, `gh`, `git push` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. A rule that allows every `git push` also allows a force push.
+An unattended run also needs approval for its other commands. Examples are `claude plugin list`, `claude plugin marketplace update`, `gh`, `git push` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. A rule that allows every `git push` also allows a force push.
 
 The first rule allows the commands of the engine. To write it, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. Copy the second rule as it is. For example:
 
@@ -157,7 +157,7 @@ In a `claude` table, `model` is a name that the Agent tool and `claude --model` 
 
 With Orca, the skill gives the design and the implementation to a worker in a separate session, with its own context and model. A worker can also be of the other runtime, such as a Codex worker for a driver in Claude Code. You can ask for a separate session, and the skill sends corrections and questions through Orca.
 
-Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. It then works at the effort of your session. When your request or the settings file sets an effort for that work, the driver says that it does not apply it. In each other case, one subagent in the same session makes the design or the implementation. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file. It also gives you a command for each runtime. Each command starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
+Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. It then works at the effort of your session. When your request or the settings file sets another effort for that work, the driver says that it does not apply it. In each other case, one subagent in the same session makes the design or the implementation. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file. It also gives you a command for each runtime. Each command starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
 
 ## What was not tested
 
