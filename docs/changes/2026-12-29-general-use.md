@@ -104,6 +104,7 @@ Each rule of the first commit is in the new text with the same meaning, except w
 - When the runtime cannot continue a subagent, a correction goes to one new subagent (R16). In step 4 of the first commit, a correction never starts the agent again.
 - The Codex default for `diagnosis`, `gpt-6.3-astra` with `high`, is new (R7). The Codex reference of the first commit names no value for it.
 - The Claude reference drops the exit file and the renewal of the Monitor tool (R10). Claude Code reports the exit of a background command itself.
+- Step 0 compares the installed deep-review with the newest version that its marketplace offers. The first commit compares it with the latest release, and deep-review has no releases.
 
 ### R5: The words that other text uses stay
 
@@ -162,7 +163,7 @@ The engine commands `review` and `answer` run as background commands of Claude C
 
 ### R11: The rule for the repository of deep-review moves there first
 
-`AGENTS.md` of deep-review gets the rule that the four sentences hold today. A review of a pull request of that repository uses the engine in that pull request. The checks of a fix pass build `dist/` again. So `publish` and `answer` use a copy of the engine outside the worktree, from the head of the pull request. That change is merged before the new text replaces a copy of the skill that is in use.
+`AGENTS.md` of deep-review gets the rule that the four sentences hold today. A review of a pull request of that repository uses the engine in that pull request. The checks of a fix pass build `dist/` again. So `publish` and `answer` use a copy of the engine outside the worktree, from the head of the pull request. The rule is for an agent that runs the engine directly, such as this skill. The skill of deep-review runs the engine of its own installed copy, so the rule does not apply to it. The change of `AGENTS.md` is merged before the new text replaces a copy of the skill that is in use.
 
 ### R12: The skill installs as a plugin in both runtimes
 
@@ -278,6 +279,10 @@ Providers replace their models. The names `opus` and `fable` follow the newest v
 ### RK4: A fault in the text reaches every user at once
 
 Users get the main branch. So each change of the text goes through a pull request with a review.
+
+### RK5: The skill text and the engine change at different times
+
+Users get the main branch of both repositories. The skill text can then name a command or a flag that the installed engine does not take. The driver reports a usage error of the engine as a possible mismatch of the two versions, not as a defect of the engine. Step 0 also compares the installed deep-review with the newest version that its marketplace offers (R4).
 
 ## Verification
 
