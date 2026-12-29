@@ -152,7 +152,7 @@ Step 5 follows the format that the repository defines, in a template or in its d
 
 ### R9: The text holds nothing for one person, one machine or one repository
 
-The text has no workaround for a keyring, no Korean phrase and no rule for the repository of deep-review. It has no command or path that fails on Linux, macOS or Windows. The path of the exclude file of Git comes from `git rev-parse --git-path info/exclude`. Personal rules go to the instruction files of that person, which the runtimes load in each session.
+The text has no workaround for a keyring, no Korean phrase and no rule for the repository of deep-review. It has no command or path that fails on Linux, macOS or Windows. Where a shell alias or function breaks `git`, the text says in plain words to call Git past it. It gives `command git` only as the example for a POSIX shell. It names the home folder of Codex in words: the value of `CODEX_HOME`, or `.codex` in the home folder. It does not use the syntax of one shell, such as `$CODEX_HOME` or `~/.codex`. The path of the exclude file of Git comes from `git rev-parse --git-path info/exclude`. Personal rules go to the instruction files of that person, which the runtimes load in each session.
 
 ### R10: The Claude reference finds and runs the engine the same way on each system
 
@@ -283,7 +283,7 @@ Users get the main branch. So each change of the text goes through a pull reques
 No check of the new text has run yet. These checks decide whether the work is done:
 
 1. A reader who did not write the new text compares it with the first commit, rule by rule (R1, R3, R4, R5 and R8).
-2. A search of the text finds nothing that R9 excludes.
+2. A search of the text finds no match for these patterns (R9): `keyring`, `DBUS_SESSION_BUS_ADDRESS`, `/run/user`, `setsid`, `nohup`, `ls -td`, `/tmp/`, `.git/info/exclude`, `$CODEX_HOME`, `~/.codex`, `deep-review repository`, `dist/`, `git archive`, and any Hangul syllable. Each match of `command git` is the example for a POSIX shell. A search cannot show that each command and path works on Linux, macOS and Windows. The reader of check 1 also checks them.
 3. The commands of the README run in clean home directories, for Claude Code and for Codex (R12 and R13). Until the publication, the path of a checkout stands in for the name on GitHub.
 4. New sessions name the model and the effort that they would use (R6 and R7). There are six cases, each with its expected result. With no file, they name the defaults of Table 1. With one value in the file, that value replaces its field in each variant, and the other field keeps its default. With a model in the request, they name that model. With an unknown name in the file, they report it, ignore that entry and use the rest of the file. With invalid TOML, they report it and use the defaults. With a full model ID in a Claude table, such as `claude-opus-5-6`, they report it. They name an available equivalent, such as `opus`.
 5. The full run (D10 and D11) covers R9 and R10. It starts at step 6, so it does not run steps 2 and 4 without Orca.
