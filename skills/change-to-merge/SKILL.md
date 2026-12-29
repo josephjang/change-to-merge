@@ -85,7 +85,7 @@ Use the `orchestration` skill and the worker-launch instructions in the runtime 
 
 Send a correction or a follow-up to the same worker with `ORCA orchestration send --to <dispatch> --subject <s> --body-file <f>`, with `ORCA` replaced by the executable that the `orchestration` skill selects. Do not start a new worker for it. Answer a worker's question with `ORCA orchestration reply`. Relay a worker's question that only the user can answer, with the background it needs.
 
-A subagent cannot ask the user during its work. When it returns its questions, ask the user, then continue the same subagent with the answers, with the tool that the runtime reference names. Send a correction, such as an amendment from step 3, to the same subagent too. When the runtime cannot continue a subagent, start one new subagent with an amended spec file, and say so.
+A subagent cannot ask the user during its work. When it returns its questions, answer those that you can answer yourself. Ask the user only those that only the user can answer, with the background they need. Then continue the same subagent with the answers, with the tool that the runtime reference names. Send a correction, such as an amendment from step 3, to the same subagent too. When the runtime cannot continue a subagent, start one new subagent with an amended spec file, and say so.
 
 ### Without Orca
 
