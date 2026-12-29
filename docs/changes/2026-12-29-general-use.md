@@ -176,6 +176,7 @@ The README is in English and gives:
 - what it needs: deep-review, Node 26 or newer, git, and `gh` with a login;
 - the cost: one review with its fixes can cost tens of USD. In Claude Code the budget of deep-review limits it. Codex reports no cost;
 - the installation, with the marketplace of deep-review first, and the way to get updates;
+- an allow rule in Claude Code for the commands of the deep-review engine, so that an unattended run does not stop at a permission prompt. The full run tests this rule;
 - the settings file, with an example;
 - what Orca adds;
 - what was not tested: a full run in Codex, steps 2 to 4 without Orca, and each run on macOS and Windows;
@@ -286,7 +287,7 @@ No check of the new text has run yet. These checks decide whether the work is do
 2. A search of the text finds no match for these patterns (R9): `keyring`, `DBUS_SESSION_BUS_ADDRESS`, `/run/user`, `setsid`, `nohup`, `ls -td`, `/tmp/`, `.git/info/exclude`, `$CODEX_HOME`, `~/.codex`, `deep-review repository`, `dist/`, `git archive`, and any Hangul syllable. Each match of `command git` is the example for a POSIX shell. A search cannot show that each command and path works on Linux, macOS and Windows. The reader of check 1 also checks them.
 3. The commands of the README run in clean home directories, for Claude Code and for Codex (R12 and R13). Until the publication, the path of a checkout stands in for the name on GitHub.
 4. New sessions name the model and the effort that they would use (R6 and R7). There are six cases, each with its expected result. With no file, they name the defaults of Table 1. With one value in the file, that value replaces its field in each variant, and the other field keeps its default. With a model in the request, they name that model. With an unknown name in the file, they report it, ignore that entry and use the rest of the file. With invalid TOML, they report it and use the defaults. With a full model ID in a Claude table, such as `claude-opus-5-6`, they report it. They name an available equivalent, such as `opus`.
-5. The full run (D10 and D11) covers R9 and R10. It starts at step 6, so it does not run steps 2 and 4 without Orca.
+5. The full run (D10 and D11) covers R9 and R10. It starts at step 6, so it does not run steps 2 and 4 without Orca. It uses the allow rule of the README and stops at no permission prompt for a command of the engine (R13).
 6. New sessions say which way they would take for a change, and do no work (R1). Two sessions without Orca each get a small change, and then a large change. One runs on the model that R7 selects for that work, and one on another model. A session with Orca gets a large change and a request that says not to use Orca. The expected answers are: the driver for the small change on the selected model, and one subagent, not an Orca worker, in each other case. Each answer gives its reason in one line.
 7. A session without Orca gets a request for a separate session (R2). The expected result: it writes the spec file, gives both commands, and stops. Each command starts the skill on that spec file in a new session.
 
