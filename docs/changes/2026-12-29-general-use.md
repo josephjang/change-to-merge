@@ -39,7 +39,7 @@ Step 5 asks for the sections Motivation, Modifications and Result, also where th
 - That user carries a change to merged pull requests without Orca.
 - Every user runs the same text, the maintainer included, and updates arrive through the plugin.
 - A user chooses the models without an edit of the installed text.
-- A reader can see from the history that the workflow did not change.
+- A reader can see from the history that the workflow did not change, except as R4 lists.
 
 ## Non-Goals
 
@@ -308,7 +308,7 @@ Results on 2026-12-29 and 2026-12-30, on Linux with Claude Code 2.1.358 and Code
 - Check 2 passed. Each pattern has 0 matches in `skills/`, and `command git` has 1 match, the example for a POSIX shell.
 - Check 3 passed with a local clone in place of the name on GitHub. In a clean home of Claude Code, the installation reported "+ 1 dependency: deep-review". The command `claude plugin validate` passed with three warnings. Two are that the plugin has no version (D9) and no icon. The third is for a `CLAUDE.md` at the root of the plugin, which a plugin does not load (R14). In a clean home of Codex, the four commands of the README installed both plugins, and Codex found the skill from `.claude-plugin/` alone.
 - Check 4 passed in all six cases, with sessions of `claude -p` that loaded the plugin of the checkout and could only read files. A first try was not valid: the sessions had no permission to read the reference and the settings file.
-- Check 5 passed, except for one permission prompt. The run used the skill text of the commit "docs(changes): Record the checks that ran before the review", on the way without Orca. deep-review ran at the newest commit of its main branch.
+- Check 5 passed, except for the point about the allow rules. The run had only the first rule, and met one permission prompt. It used the skill text of the commit "docs(changes): Record the checks that ran before the review", on the way without Orca. deep-review ran at the newest commit of its main branch.
   - The review has the run id `a8fe883a-1556-4b51-9e3c-b4871c576984`. It gave 42 findings and no question for the author. The fix pass fixed 32, and 10 stay as they are, each with its reason in the review.
   - The run cost 38.81 USD of a budget of 60 USD: 28.23 USD for the review and 10.58 USD for the fixes. The early stop ended 4 workers, and the engine reports no cost for them.
   - The early stop: the driver passed a limit of 3 minutes, which did not apply, because a local session has no limit for a background command. The maintainer stopped the command by hand, after seven phases were complete. The same command then continued the same run. It started only the 4 stopped workers again, and no completed phase.
