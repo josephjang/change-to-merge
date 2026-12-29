@@ -1,12 +1,12 @@
 # change-to-merge
 
-change-to-merge is an agent skill for Claude Code and Codex. It carries a change in any repository from an issue or a request to merged pull requests. On the way, it writes a design or a change proposal, has it reviewed, implements it, opens the pull request, has [deep-review](https://github.com/josephjang/deep-review) review it and fix what it finds, and makes the pull requests ready to merge.
+change-to-merge is an agent skill for Claude Code and Codex. It carries a change in any repository from an issue or a request to merged pull requests. On the way, it writes a design or a change proposal and has it reviewed. It implements the change and opens the pull request. It has [deep-review](https://github.com/josephjang/deep-review) review the pull request and fix what it finds. Then it makes the pull requests ready to merge.
 
-The skill is a prompt. The session that runs it is the driver: it runs the commands, watches them, and checks each result. Work that needs judgment or prose goes to a stronger model, as a subagent, or as a worker in a separate session when [Orca](https://github.com/stablyai/orca) is available.
+The skill is a prompt. The session that runs it is the driver: it runs the commands, watches them, and checks each result. Work that needs judgment or prose goes to a stronger model, as a subagent. When [Orca](https://github.com/stablyai/orca) is available, that work can also go to a worker in a separate session.
 
 ## What it does
 
-The skill has ten steps. It starts at the first step that is not complete, so you can also ask for only a part, such as a review of an open pull request.
+The skill has ten steps. It starts at the first step that is not complete. So you can also ask for only a part, such as a review of an open pull request.
 
 0. Probe the environment once.
 1. Frame the change: name it, learn the conventions of the repository, and state the definition of done.
@@ -146,7 +146,7 @@ In a `claude` table, `model` is a name that the Agent tool and `claude --model` 
 
 With Orca, the skill gives the design and the implementation to a worker in a separate session, with its own context and model. A worker can also be of the other runtime, such as a Codex worker for a driver in Claude Code. You can ask for a separate session, and the skill sends corrections and questions through Orca.
 
-Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. It then works at the effort of your session. When your request or the settings file sets an effort for that work, the driver says that it does not apply it. In each other case, one subagent in the same session makes the design or the implementation. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file and gives you a command for each runtime that starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
+Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. It then works at the effort of your session. When your request or the settings file sets an effort for that work, the driver says that it does not apply it. In each other case, one subagent in the same session makes the design or the implementation. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file. It also gives you a command for each runtime. Each command starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
 
 ## What was not tested
 
