@@ -1,0 +1,159 @@
+# change-to-merge
+
+change-to-merge is an agent skill for Claude Code and Codex. It carries a change in any repository from an issue or a request to merged pull requests. On the way, it writes a design or a change proposal, has it reviewed, implements it, opens the pull request, has [deep-review](https://github.com/josephjang/deep-review) review it and fix what it finds, and makes the pull requests ready to merge.
+
+The skill is a prompt. The session that runs it is the driver: it runs the commands, watches them, and checks each result. Work that needs judgment or prose goes to a stronger model, as a subagent, or as a worker in a separate session when [Orca](https://github.com/stablyai/orca) is available.
+
+## What it does
+
+The skill has ten steps. It starts at the first step that is not complete, so you can also ask for only a part, such as a review of an open pull request.
+
+0. Probe the environment once.
+1. Frame the change: name it, learn the conventions of the repository, and state the definition of done.
+2. Design: write a change proposal or a design before the code, when the repository asks for one or the change alters behavior.
+3. Review the design before the code lands.
+4. Implement.
+5. Open the pull request.
+6. Review the pull request with deep-review.
+7. Answer the questions of the review.
+8. Land the fixes, on the branch of the pull request or as a stacked pull request.
+9. Make the pull requests merge-ready, then merge them only when you ask.
+
+The skill goes on from step to step without a wait. It stops for you at each decision that you own:
+
+- a material design choice, and the final approval of an important design;
+- a question of the review;
+- a cost that you have not approved;
+- a merge, a force push or a deletion.
+
+The skill keeps its decision log and its working files in the folder `.audit/` of the repository, and excludes that folder from Git.
+
+## What it needs
+
+- [deep-review](https://github.com/josephjang/deep-review), installed as a plugin of the same runtime. The skill does not review a pull request without it.
+- Node 26 or newer, which the engine of deep-review runs on.
+- git.
+- `gh`, the GitHub command, with a login (`gh auth login`).
+- Claude Code or Codex.
+
+## What it costs
+
+One review with its fixes can cost tens of USD. In Claude Code, the run budget of deep-review limits the cost of a review; `config show` of deep-review prints the budget before the run. Codex reports no cost, so a run in Codex has no budget. The skill states the expected cost and asks before a cost that you have not approved. The subagents and workers of the skill add the cost of their own models.
+
+## Installation
+
+Add the marketplace of deep-review first. The plugin needs deep-review. Without that marketplace, the installation in Claude Code ends with exit code 0 and a warning, and the plugin does not load.
+
+### Claude Code
+
+At a terminal:
+
+```sh
+claude plugin marketplace add josephjang/deep-review
+claude plugin marketplace add josephjang/change-to-merge
+claude plugin install change-to-merge@change-to-merge
+```
+
+The plugin declares deep-review as a dependency, so the last command also installs deep-review when it is not installed. In a session, the same commands start with `/plugin`, such as `/plugin marketplace add josephjang/deep-review`.
+
+Start the skill with `/change-to-merge` or `/change-to-merge:change-to-merge`, followed by your request. When a skills folder also holds a skill named `change-to-merge`, the short name starts that skill, not the plugin. Use the full name then.
+
+### Codex
+
+At a terminal:
+
+```sh
+codex plugin marketplace add josephjang/deep-review
+codex plugin add deep-review@deep-review
+codex plugin marketplace add josephjang/change-to-merge
+codex plugin add change-to-merge@change-to-merge
+```
+
+Codex does not install a dependency, so install deep-review yourself, as above. Start the skill with `$change-to-merge:change-to-merge`, followed by your request. Codex puts the name of a plugin before the name of each of its skills.
+
+### Updates
+
+The plugin has no version number. Each commit on the main branch is a new version.
+
+In Claude Code, a marketplace that you add does not update itself by default. To get the newest commit of both plugins:
+
+```sh
+claude plugin marketplace update deep-review
+claude plugin update deep-review@deep-review
+claude plugin marketplace update change-to-merge
+claude plugin update change-to-merge@change-to-merge
+```
+
+The new version loads in your next session, or after `/reload-plugins`. You can also turn on the automatic update of each marketplace under Marketplaces in `/plugin`.
+
+In Codex, `codex plugin marketplace upgrade change-to-merge` and `codex plugin marketplace upgrade deep-review` get the newest commit. Codex can also get the newest commit by itself when a session starts; the README of deep-review describes how.
+
+## An allow rule for the engine
+
+The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. Claude Code asks before each such command, so an unattended run stops at the first one. An allow rule in `~/.claude/settings.json` lets the commands run without a prompt.
+
+To write the rule, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. For example:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(node /home/you/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs *)"
+    ]
+  }
+}
+```
+
+The `*` in place of the version keeps the rule valid after each update of deep-review. The skill writes the path of the engine with forward slashes, so the rule matches it. When the path holds a space, the skill puts it in double quotes; then put the path in double quotes in the rule too. On Windows with the PowerShell tool, add the same rule as `PowerShell(...)`.
+
+The rule allows each command of the engine. Some of them run what they name, such as `--check <kind>=<command>`, which runs a check command.
+
+## Choosing the models
+
+The skill gives each kind of work a default model and effort. The references in `skills/change-to-merge/references/` list them. To choose others, write a settings file:
+
+- on Linux and macOS: `~/.config/change-to-merge/config.toml`, or `change-to-merge/config.toml` in `$XDG_CONFIG_HOME` when you set that variable;
+- on Windows: `%APPDATA%\change-to-merge\config.toml`.
+
+```toml
+schema = 1
+
+[claude.implementation]
+effort = "high"
+
+[claude.writing]
+model = "sonnet"
+```
+
+A table `[claude.<work>]` or `[codex.<work>]` sets `model`, `effort`, or both, for one kind of work:
+
+| Name | Work |
+|---|---|
+| `design` | The design and the proposal (step 2) |
+| `design-review` | The decisions and their options (step 2), the review of the design (step 3), the re-review of fixes (step 8) |
+| `implementation` | The implementation (step 4) |
+| `writing` | Explanations and recommendations (step 7), and the descriptions of pull requests |
+| `diagnosis` | The check of the code before the driver calls a refusal or a failure of the engine a defect |
+| `gate` | The two readers of a judgment sheet (step 6) |
+
+In a `claude` table, `model` is a name that the Agent tool and `claude --model` both take, such as `opus` or `sonnet`. In a `codex` table, it is the name of a Codex model. A model or an effort in your request comes first, then the file, then the default. A field that the file does not set keeps its default. The models of the workers of deep-review are not in this file; deep-review has its own settings.
+
+## With Orca and without
+
+[Orca](https://github.com/stablyai/orca) starts and supervises separate agent sessions. The skill does not need it.
+
+With Orca, the skill gives the design and the implementation to a worker in a separate session, with its own context and model. A worker can also be of the other runtime, such as a Codex worker for a driver in Claude Code. You can ask for a separate session, and the skill sends corrections and questions through Orca.
+
+Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. Otherwise one subagent in the same session makes it. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file and gives you a command for each runtime that starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
+
+## What was not tested
+
+All checks ran on Linux. These were not tested:
+
+- a full run in Codex: only the installation was tested;
+- steps 2 to 4 without Orca;
+- each run on macOS and on Windows.
+
+## License
+
+The MIT license in [LICENSE](LICENSE) covers this repository only. It does not cover deep-review or any other program that the skill runs.
