@@ -193,7 +193,7 @@ The driver asks before each merge, before it deletes a copy of the skill that is
 
 ### R16: A subagent gets corrections and answers as a worker does
 
-A subagent cannot ask the user a question during its work. The spec file tells it to return the questions that block it, with the work done so far. The driver asks the user, and then continues the same subagent with the answers. A correction, such as an amendment from step 3, goes to the same subagent too. The driver uses the tool of its runtime that continues a subagent, such as SendMessage in Claude Code. When the runtime has no such tool, the driver starts one new subagent with an amended spec file, and says so.
+A subagent cannot ask the user a question during its work. The spec file tells it to return the questions that block it, with the work done so far. The driver answers those that it can answer itself. It asks the user only those that only the user can answer, with the background they need. Then it continues the same subagent with the answers. A correction, such as an amendment from step 3, goes to the same subagent too. The driver uses the tool of its runtime that continues a subagent, such as SendMessage in Claude Code. When the runtime has no such tool, the driver starts one new subagent with an amended spec file, and says so.
 
 ## Decisions
 
