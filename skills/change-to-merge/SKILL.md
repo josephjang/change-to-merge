@@ -1,0 +1,215 @@
+---
+name: change-to-merge
+description: "Carry a change in any repository from where it stands to merged: an issue or request, a design or change proposal, the implementation, a review of the PR by deep-review, its fixes on the branch or as a stacked PR, the author's answers to its questions, and the PRs merge-ready, then merged and cleaned up when asked. The session that runs it drives the steps; work that needs judgment or prose goes to a stronger model, as a subagent or a separate Orca session. Use when asked to solve an issue end to end, write a proposal and implement it, review a PR with deep-review and apply its fixes, answer a review's questions, run a gate in a separate session, or get PRs merge-ready, including unattended runs."
+---
+
+# From a change to merged code
+
+Resume at the first required step that is not complete for the requested scope. Check evidence of completion, including decisions, reviews and verification; an existing artifact alone is not evidence. Skip completed and inapplicable steps, and honor a request for only part of the workflow. Revisit a completed step only when a subsequent change invalidates its result. For example:
+
+| The work stands at | Start at |
+| --- | --- |
+| An issue or a request, nothing written | 1 |
+| A design or proposal written, but required design review not done | 3 |
+| Design reviewed, but required final approval outstanding | 3 (approval) |
+| Design complete and approved where required, no code | 4 |
+| Implementation complete and verified, no implementation PR | 5 |
+| Implementation PR open, prior required steps complete, not reviewed | 6 |
+| Review run finished | 7 if answers remain; otherwise resume the unfinished publish, fix or verification work in 6 or 8 |
+| PRs merge-ready, waiting on merge | 9 |
+
+The repository's own rules come first: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, and any design or vision document they name. Follow them, point to them, and never restate them. When a rule here conflicts with one of theirs, theirs wins.
+
+## Who does each step
+
+The session that runs this skill is the driver. Before using tools, read the matching runtime reference for the driver:
+
+- Claude Code: [references/claude.md](references/claude.md).
+- Codex: [references/codex.md](references/codex.md).
+
+The reference selects the models, worker and question tools, long-running command handling, and deep-review engine/runtime. Read only the matching reference unless explicitly delegating to the other runtime. A model, effort, or runtime the user names wins over the defaults. If a requested capability is unavailable, explain the limitation and use an available authorized equivalent, or stop at the actual blocker.
+
+The driver can run on a fast model; send judgment and prose to a stronger model within the available tools and authorization.
+
+| Work | Where |
+| --- | --- |
+| Steps 0, 1, 5, 6, 8, 9: commands, watching, publish, commits, CI, merge, cleanup | driver |
+| Step 2: the design and the proposal | Orca worker |
+| Step 2: the decisions and their options; step 3: design review | read-only subagent |
+| Step 4: the implementation | Orca worker |
+| Step 7: explanations and recommendations | subagent |
+| PR description and stacked PR description | subagent |
+| Before calling an engine refusal, retry, or failure a defect: read the code path and its proposal | read-only subagent |
+| Step 8: risk-based independent re-review of fixes | fresh read-only subagent, or deep-review for a whole-PR re-review |
+| A gate's judgment sheet | two independent read-only subagents |
+
+- The driver keeps the decisions it owns: what to run, the order, when to ask the user. It also checks every result. A report from an agent or a worker is not a check.
+- deep-review's own workers take their models from the engine's role policy and its `--strong-model` and `--fast-model` flags. The driver's model does not change the quality of the review.
+
+## Work in a separate session
+
+Use a separate Orca session (the `orchestration` skill) in these cases:
+
+- The user asks for one ("별도 세션에서", "독립 세션에서").
+- The work is long or fills the context: an implementation, a gate, a run of deep-review with its fixes.
+- The work needs a model other than the driver's.
+
+Use the `orchestration` skill and the worker-launch instructions in the runtime reference. Use a new worktree when another writer is active in this one. The spec file is the worker's whole context. It holds:
+
+- The worktree, the branch, the PR, and the head commit.
+- What is done and what remains.
+- The files to read first: the proposal and the repository's rules.
+- The steps of this skill that the worker owns, by number.
+- What is approved: the spend, the commands that cost money, and whether the worker pushes, publishes, or opens a PR. Say "ask before anything beyond them".
+- The language for replies to the user, and that everything written into the repository follows its rules.
+- What to report at the end: commits by subject, checks with counts, run ids, spend, and departures from the design.
+
+Send a correction or a follow-up to the same worker with `orca orchestration send --to <dispatch> --subject <s> --body-file <f>`. Do not start a new worker for it. Answer a worker's question with `orca orchestration reply`. Relay a worker's question that only the user can answer, with the background it needs.
+
+## Keep going
+
+- Go on to the next step without waiting. Stop only at a decision the user owns or an actual blocker: a material design choice, required final design approval, a question of the review, a cost not yet approved, a merge, a force push, a deletion.
+- At the end of each step, tell the user what was done and what comes next, in one or two lines.
+- A usage limit is not a failure. When a worker reports "hit its usage limit", or a deep-review worker fails with the provider's usage limit, wait until the reset time it gives. Then resume the same worker, or resume the same deep-review run: run the same `review` command again, and the engine continues from its ledger. Do not start a replacement run unless the user says so or the run cannot resume; say why. An intentional re-review of a changed head under step 8 is a new review, not a restart.
+- Watch long-running commands until their terminal exit using the runtime reference. Renew any expiring monitor or wait; do not treat its expiry as the job ending.
+
+## 0. Probe the environment once
+
+- Run `gh auth status`. If an Orca chat cannot reach the Linux keyring, use the environment and permission guidance in the runtime reference before concluding that login is missing.
+- Look for shell wrappers that break commands, such as a `git` alias or a `cd` hook. Use `command git` and absolute paths when any shows up.
+- Keep a decision log, worker specs and working files in `.audit/`, which you add to `.git/info/exclude`. Never commit them.
+- Before a run of deep-review on another repository, compare the selected installed engine or plugin with the latest release. When it is older, say so and offer to update it.
+
+## 1. Frame
+
+- Name the change. When the request names no issue, check an issue linked to the workspace, the branch name, and the newest open issues. Pick one and state your choice and the reason in the reply. Ask only when two candidates fit equally well.
+- Learn the repository's conventions before writing: how proposals are written and where, commit and branch names, the PR description form, the merge method, the check commands, generated output that must be rebuilt, and attribution rules.
+- State the definition of done as checks you can run, and name any blocker now. Examples: a missing credential, a gate that costs money, a merge that needs the author's word. Identify required verification and place real-run gates by their purpose (step 6).
+
+## 2. Design
+
+- Read the code path end to end, and the documents its comments cite, before you call anything a defect or change it.
+- Prefer the design that reuses what exists: data formats, events, commands, code paths. Every new format or version is something every later reader must learn.
+- Ask the user about material design decisions not already decided or delegated: purpose, scope, observable behavior, design principles, major architecture, compatibility, data changes, and significant cost or maintenance trade-offs. For each, give the options, costs and a recommendation using the runtime’s user-question tool, one self-contained question per decision. Decide routine, reversible implementation details yourself within established patterns; ask if they would depart from a principle or materially change the design. If the runtime cannot ask interactively, return the blocking choices and wait for the user’s reply.
+- Decide where the change's words live. Use a change proposal or design document when the repository asks for one, or when the change alters observable behavior. Otherwise the PR description and the commit messages carry it.
+- Write the proposal before the code, against the repository's design principles. Name each principle a decision rests on, and each one it departs from with the reason. Commit it first.
+- Resolve remaining material questions of the proposal in the same way and amend it for the answers. Keep the final approval for step 3, after review.
+
+## 3. Review the design before the code lands
+
+For a non-trivial design, spawn a fresh read-only agent on the strongest model. Give it the proposal, the code it relies on, and the repository's principles, but not your reasoning. Ask for findings ranked by severity, each with file:line evidence and the smallest amendment. For a consequential design, spawn two such agents apart, and treat the findings both agree on first.
+
+- Decide every finding: accept and amend, reject with a reason, or defer with a reason and a follow-up condition. Record each disposition, including low findings. A reviewer supplies evidence, not the decision. Ask about material design choices; get the user's approval before deferring any unresolved high or medium finding.
+- Make each accepted high or medium finding its own amendment commit, with the reason in its body. Low findings can share one commit.
+- Close design review only after every finding has a disposition and every significant unresolved issue has an approved disposition.
+- After review and amendments, present the final design for the user's approval before implementation when the design is important (material effects on behavior, architecture, compatibility, data, cost or scope). Do not require separate final approval for simple changes or when the user has delegated design approval. When an important design does not require an independent review under the repository rules, get final approval after its design checks. An approval of the same final design already given is sufficient; a subsequent material design change requires renewed approval unless delegated.
+
+## 4. Implement
+
+- When the change is large, give it to one worker in a separate session, or to one fresh agent in the worktree. Give it the proposal as its spec, a suggested commit series, the repository's commit rules, and an order to report every departure from the design. Never put two writers in one worktree.
+- Send that worker mid-course corrections, such as amendments from step 3, rather than restarting it.
+- Review the diff yourself. Then re-run the repository's full checks at the head and keep the counts.
+- Explain each departure from the design to the user in detail, and ask the user about each one that changes behavior.
+- Fill any verification section the proposal has. Cite commits by subject, not hash, when the repository merges by rebase or squash.
+
+## 5. Open the PR
+
+When a PR already holds the proposal, push the implementation to it, and rewrite its description so that it covers the implementation. Otherwise open it ready, not draft. Describe it in exactly three sections, Motivation, Modifications and Result, also where the repository has a PR template, written for an engineer new to the code. Push only your own branch.
+
+## 6. Review the PR with deep-review
+
+deep-review reviews a PR with model workers and, with `--fix`, fixes what it decides to fix. Resolve the engine and review runtime from the driver's reference and the user’s request; verify the selected engine exists and supports that runtime. In the deep-review repository itself use the PR's own matching engine bundle. Below, `<engine>` and `<runtime>` mean those resolved values; `deep-review <command>` means `node <engine> <command>` with the selected engine, not an unrelated executable. For a run already started, preserve its original engine, runtime, scope, head, and run ID rather than switching providers or starting over. Use that same engine for status, report, answer, publish, and commit (including a head-matched archived bundle when needed).
+
+### Before the run
+
+- Check the PR head out with a clean tree.
+- Run `config show --runtime <runtime> --pr <n> --fix` to see the scope and the budget.
+- State the expected cost or usage constraints when the user has not approved spending. Follow the runtime reference when the engine does not report a dollar cost.
+
+### Choose the flow
+
+- **The user can answer (the default): review, answer, publish, then fix.** Run `review --runtime <runtime> --pr <n>` first, read-only. Answer its questions (step 7). Then publish by default within the authorized workflow (see Publish). Then continue the same run with `review --runtime <runtime> --pr <n> --fix`.
+  - The posted review then shows the user's answers, so it agrees with the code that is pushed.
+  - The fixers are told the answers from the start, so no answer pass is needed afterwards.
+  - When the run asks no question, go straight from the review to publish (unless excluded) and fix.
+- **Unattended, or the user gave you every default: one command.** Run `review --runtime <runtime> --pr <n> --fix`.
+  - The posted review is folded from the run as it stood before the fix pass. An answer recorded after that does not reach the PR, so the review shows each question open with its default.
+  - Say this in the reply.
+
+### Run and watch
+
+- Run and watch the review with the long-running command handling in the runtime reference. Preserve stdout, stderr, and exit status. Do not start duplicate runs if the wait times out or the turn is interrupted.
+- Relay the decision counts and the spend or reported usage; distinguish unreported cost from zero.
+
+### Publish
+
+- Publishing the review is part of the default change-to-merge workflow; no separate question is needed when the user authorizes that workflow. Omit it when the user excludes publication, the repository forbids it, or the requested scope is review-only without publication. For other partial requests, respect their authorization boundary; the default does not expand the scope of an explicitly restricted request.
+- Publish before any fix is pushed to the reviewed PR's branch: a push moves the head, and `publish` refuses a head that is not the run's. Local commits do not move the PR's head. If publishing is excluded, state that later publishing the original review may be impossible; if required publishing is blocked, resolve it or obtain a decision to omit it before moving the head.
+- `publish` is refused while a `review` command holds the run's lock.
+- Run `publish --dry-run` first and read it. Afterwards, check that a second `publish` posts nothing.
+- When the fix pass's checks rebuild an engine bundle inside the tree, as in the deep-review repository, publish and answer with the bundle from the PR head: `git archive HEAD <bundle dir> | tar -x -C /tmp/<dir>`.
+
+### Real-run gates (at the stage they verify)
+
+- Use real-run gates when required by the repository or needed to establish the agreed definition of done. Place each at the stage suited to its purpose: feasibility in design, behavior in implementation, finding validation in review and fixes, and final merge verification after all fixes. Do not require a separate real-run gate for every repository.
+- Obtain approval for paid runs and real-system operations outside the authorized scope. List each planned run and cost; run from cheapest to most costly, sequentially unless the user asks for parallel runs.
+- Run the required final gate at the final candidate after fixes. If later changes invalidate any gate result, repeat the affected verification, not unrelated expensive runs. Record which head or tree each result covers.
+- When the gate has a judgment sheet, give it to two independent read-only reviewers first. Ask the user only about the items they disagree on or mark as unclear, and explain each item in detail.
+- Record the gate in the proposal's verification section (or the PR description or decision log when there is no proposal): the run ids, the counts, the cost, and what the dry run and the post showed, where applicable. Commit any tracked verification record on the change branch, using a temporary `git worktree` when needed, so you never switch the branch of a worktree where checks or a run are going. A verification-only record update need not repeat gates whose inputs are unchanged.
+
+## 7. Answer the review's questions
+
+- Read "What needs you" in the run's read-only report. It lists the questions and the fixes that go against a written rule.
+- Explain each item in the user's language for a reader with no context. Cover the background of the change, what goes wrong and for whom, each option with its cost, and your recommendation. Name no ID (such as R9 or PD3) without saying what it is.
+- Then ask with the runtime’s user-question tool, one self-contained question per item. Under a grant of full autonomy, apply the default deep-review gave, and report it the same way instead of asking.
+- Record each answer with `deep-review answer --run <id> --finding <k> --option <n>`, or with `--accept` or `--reject` for a departure.
+  - On a read-only run, the answer is only recorded. The `--fix` continuation then gives it to a fixer.
+  - On a run that fixed, the answer opens an answer pass. It is refused while a fix pass runs, so record it once that pass has ended. Run and watch it as in step 6.
+  - Finish every answer pass before `deep-review commit`, because an answer pass is held to the run's head.
+
+## 8. Land the fixes
+
+- Reconcile every finding selected for a fix against the actual result, not merely the fix pass exit status. Verify successful fixes; diagnose failed or incomplete fixes and finish them within the approved design and scope. If a fix is no longer justified, record the changed disposition and its evidence. Ask the user about material changes of design or findings that cannot be resolved; do not leave a required decision outstanding and call the PR merge-ready.
+- Complete required publication (step 6) before moving the reviewed PR head, in either flow; honor any publication exclusion. Preserve the engine's required run state until its commits are made, then commit any driver follow-up fixes separately.
+- **On the PR's own branch (the default).**
+  1. On that branch, run `deep-review commit --run <id>`, which makes one commit per finding.
+  2. Rebase onto the latest base with `--exec` running the repository's fast checks (typecheck and lint where available), so each commit stands.
+  3. Rebuild generated output when the repository asks for it, then run the full checks and verify at the head. Apply the re-review and gate rules below.
+  4. Push, and update the PR description so that it covers the fixes.
+- **As a stacked PR, when the user asks for it, or when the author should review the fixes apart from the change.**
+  1. Run `command git switch -c fix/<topic>-findings`, then `deep-review commit --run <id>`.
+  2. Rebase, check, rebuild and verify as above, including re-review and gates.
+  3. Push, and open the PR against the base PR's branch.
+  4. In that PR, say what each fix changes for a user, the questions with their answers, the departures from rules, and notes on the commits. Link it from the base PR's description.
+- Check the commits against the repository's rules: attribution lines, body width, scope. Note what the engine wrote and you left as is.
+- Re-review in proportion to the risk introduced by fixes. For simple local fixes, driver diff review and tests suffice. For material behavior changes, use a fresh independent reviewer focused on the changed parts. For expanded scope, architecture changes or cross-cutting effects requiring whole-PR review, run deep-review again at the updated PR head within the approved scope and budget. Do local re-review before push when possible; when the engine or gate requires a remote candidate, push or open the updated PR after local checks and publishing any required prior review, then finish the remote verification before declaring merge-ready. Validate follow-up changes against the original findings. Resolve any new required findings and repeat affected checks; use a targeted re-review rather than restarting the whole cycle when the risk is local.
+- Complete all required final real-run gates and checks on the final candidate. A check run on an earlier candidate is sufficient only for inputs unaffected by later edits. See step 6 for gate rules.
+
+## 9. Merge-ready, then merged only when asked
+
+### Merge-ready
+
+- Watch CI on every PR until each job ends. Report each PR's base, head, mergeable state and checks.
+- Call a PR or stack merge-ready only when the user's merge approval is the sole remaining decision: the agreed definition of done is met, design approvals and review questions are resolved, findings have final dispositions, required local checks, gates and CI pass for the candidate, required review approvals and repository merge requirements are satisfied, PR descriptions match the changes, and there are no merge conflicts. An approved deferral is a disposition, not an unacknowledged failure. If CI is not configured, state that and give the alternative verification; absence of CI is not itself a failure. Report anything still blocking readiness rather than calling it merge-ready.
+
+### Merge
+
+- Never merge without the user's word. A word with a condition is a word: on "CI 통과하면 머지해" ("merge when CI passes"), merge once every job passes at the exact head and all other merge-ready conditions are satisfied. When asked, merge with the repository's method, from the top of the stack down:
+  1. Merge the stacked PR into the base branch.
+  2. Check that the merged tree equals the head that passed CI (`git diff <tested head> <new head>` is empty).
+  3. Update the base PR's description.
+  4. Wait for CI at the base PR's new head and recheck readiness, including any gates or approvals invalidated by the merge.
+  5. Merge the base PR.
+- Squash, or force-push, only when the user asks.
+
+### After merge
+
+- Confirm that the PR was merged into the intended target and verify the merged result. Check linked issue status and close issues only as the repository's rules and the completed scope warrant. Safely fast-forward the local default branch when possible without disturbing local changes, another worktree or another writer; otherwise report what remains. Do not reset or overwrite local work.
+- Clean up only when the user authorizes deletion.
+  - Determine the actual merge target and method, including a stacked PR's immediate target. Verify the PR was merged, its approved changes are incorporated, and the branch has no additional unmerged commits. Use ancestry when meaningful and merge records or patch/tree comparison at the relevant merge point for squash or rebase, not just a diff against today's default branch. Verify no other PR or writer still depends on the branch and no worktree has unsaved changes. If safety is uncertain, leave it in place and explain why.
+  - Remove only approved temporary worktrees, the `worktree-agent-*` worktrees of agents, and the Orca worktrees and workers that this work created after checking they are no longer needed and have no unpreserved changes.
+  - Leave the workspace the chat runs in, and say what it still holds.
+
+## The reply
+
+Write in the user's language. Lead with the PR links and their state. Say plainly what is verified, with counts, and what is not, with the reason. List every assumption, every cost spent, and every call the user still owns. List the defects of tools or of the engine found on the way, and offer to open an issue for each one.

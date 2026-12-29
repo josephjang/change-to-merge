@@ -1,0 +1,28 @@
+# Codex runtime
+
+Read this reference when the driver is Codex. It supplements the shared steps in SKILL.md.
+
+## Delegation and models
+
+Use the strongest appropriate Codex model available for judgment tasks, and a fast model for driver commands. Prefer `gpt-6.3-astra` for design, independent review, and implementation when available: use `medium` to start for routine implementation, explanations, and PR descriptions (stepping up to `high` for multi-file or complex implementation), and `xhigh` by default for design, consequential review, and gate judgments (stepping up to `max` for hard multi-file PRs or complex architecture, or `gpt-6.2-astra` at `xhigh` when optimizing cost on complex PRs). Do not use `persistent` by default for routine design or implementation; reserve it for explicit multi-hour autonomous verification loops or large migrations. Because `gpt-6.3-astra` has an observed minor regression in overriding warnings or exceeding requested scope, do not skip post-implementation diff review (step 4) or independent review (steps 3 and 8). Use `gpt-6.2-sol` (`medium` to `high`; avoid `max`) or the configured driver for routine commands. The user's named runtime, model and effort override these defaults.
+
+- Use the native subagent tools exposed by the session for decisions, independent design review, explanations, PR prose, and engine-refusal diagnosis. Give each independent reviewer the proposal and evidence separately; do not share another reviewer's reasoning. Set the model and reasoning effort only when those fields are supported. For read-only assignments tell the agent not to modify files or external state; use read-only permissions where supported. Review its results yourself.
+- For design/proposal and implementation, use separate Orca workers as the shared workflow specifies. Load the `orchestration` skill and its version-matched guide. Use the selected Orca executable, the available Codex model IDs and supported effort (check the guide or CLI help instead of guessing). Usual launch:
+
+```sh
+ORCA orchestration worker-start --environment local --agent codex --model <supported-id> --effort <supported-level> --worktree current --spec-file .audit/<task>.md --task-title "<title>"
+```
+
+- When a user explicitly requests a Claude worker, read the Claude runtime reference for its model and worker selection. Preserve the shared spec and worktree rules. If delegation is unavailable, use an authorized equivalent or report what cannot be independently verified; do not pretend a self-review is independent.
+- Ask each user-owned decision with the question tool when available (e.g. request_user_input in an interactive mode, or request_user_input_async when exposed). If async, wait for the user's reply before acting on that decision. If no question tool is available, present the choices in chat and stop at the decision rather than silently choosing.
+
+## Environment and deep-review
+
+- On Linux, if an Orca chat cannot reach the keyring, check `gh auth status` with `XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus` and use that environment for authorized gh calls and tools using gh. Respect the session's sandbox and approval policy; do not attempt to bypass them. Report any real blocker instead of assuming the user needs to log in again.
+- For a new Codex-native review, use `--runtime codex`. Resolve the engine from the installed Codex deep-review plugin: `~/.codex/plugins/cache/deep-review/deep-review/<version>/skills/deep-review/engine/main.mjs` (under `$CODEX_HOME` when set; `codex plugin list` shows the version of `deep-review@deep-review`). An older copied skill at `~/.agents/skills/deep-review/engine/main.mjs` may still exist; prefer the plugin. In the deep-review repository use the PR's `dist/codex/skills/deep-review/engine/main.mjs`. A plugin update removes the directory of the older version, so if a running run's engine path is gone, continue the run with the engine of the new installed copy. If the user selects Claude review instead, use the Claude reference for that engine and runtime. For a run already started, keep its engine, runtime, scope and run ID for all subsequent commands.
+- For Codex runs the installed deep-review skill says the engine reports no dollar cost and `--budget-usd` does not apply. Check the selected engine's capabilities; do not pass an unsupported budget flag or claim zero spend. Report scope and available usage/cost information. Preserve the shared approval requirements for paid or unapproved runs.
+- Use the selected engine's documented commands (status, config show, review, report, answer, publish, commit). Treat refusals and required operator actions as blockers; read the actual code path and proposal before labeling a refusal as a defect.
+
+## Long-running commands
+
+Start each engine command separately, with enough time to finish. In a Codex shell tool that returns a live execution session, keep its session ID, poll output and terminal exit (e.g. write_stdin with empty input), and renew an expiring wait; do not end the turn while the command is still running. Watch stdout/stderr, phase lines and exit status; preserve output for the audit if needed. If the host cannot keep a command alive across waits, use an authorized detached process with distinct per-attempt stdout, stderr and exit files and poll those until completion. Do not start a second review while the first is running, and do not poll engine ledger/checkpoints instead of the engine's progress. If interrupted, resume with the same command, runtime and engine; don't restart completed phases.
