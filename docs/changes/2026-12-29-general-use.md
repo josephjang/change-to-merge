@@ -159,7 +159,7 @@ The text has no workaround for a keyring, no Korean phrase and no rule for the r
 
 It takes the folder of the installed version from `claude plugin list --json`, in the field `installPath`. It uses an entry `deep-review@deep-review` that is enabled. When more than one is enabled, it takes the narrower scope first: `local`, then `project`, then `user`. When the `claude` command is not found, the driver reports a blocker and stops.
 
-The engine commands `review` and `answer` run as background commands of Claude Code. The driver sets the longest time limit explicitly, because the default limit is shorter. Each attempt keeps its stdout and its stderr in files of its own under `.audit/`. Claude Code reports the exit of a background command, so the reference drops the exit file and the renewal of the Monitor tool. The driver does not end its turn while a command runs. When the limit stops a review, the driver runs the same command again, and the engine continues from its record.
+The engine commands `review` and `answer` run as background commands of Claude Code. The driver sets the longest time limit explicitly, because the default limit is shorter. Each attempt keeps its stdout and its stderr in files of its own under `.audit/`. Claude Code reports the exit of a background command, so the reference drops the exit file and the renewal of the Monitor tool. In a session that ends with its turn, such as `claude -p`, the driver does not end its turn while a command runs. When the limit stops a review, the driver runs the same command again, and the engine continues from its record.
 
 ### R11: The rule for the repository of deep-review moves there first
 
