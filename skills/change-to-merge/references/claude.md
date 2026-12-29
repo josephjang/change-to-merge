@@ -35,7 +35,7 @@ If the user requests a Codex worker, use that worker's runtime reference for its
 
 ## Long-running commands
 
-Run the engine commands `review` and `answer` as background commands of the Bash tool, or of the PowerShell tool when the session runs commands with it. Set the longest time limit that the tool takes explicitly, because the default limit is shorter. Keep the stdout and the stderr of each attempt in files of its own under `.audit/`. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime, approved flags and attempt number):
+Run the engine commands `review` and `answer` as background commands of the Bash tool, or of the PowerShell tool when the session runs commands with it. In an unattended session, such as `claude -p`, a background command has a time limit: 30 minutes or less by default, and at most 2 hours, or `BASH_MAX_TIMEOUT_MS` when that is longer. So pass the longest `timeout` explicitly. A local session has no such limit. In each session, the command stops when the session ends, so tell the user to keep the session open while a review runs. Keep the stdout and the stderr of each attempt in files of its own under `.audit/`. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime, approved flags and attempt number):
 
 ```sh
 node <engine> review --runtime claude --pr <n> [--fix] > .audit/gate/review-1.stdout 2> .audit/gate/review-1.stderr
