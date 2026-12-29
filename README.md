@@ -106,7 +106,13 @@ To write the rule, run `claude plugin list --json`. Take the `installPath` of `d
 }
 ```
 
-The `*` in place of the version keeps the rule valid after each update of deep-review. The skill writes the path of the engine with forward slashes, so the rule matches it. When the path holds a space, the skill puts it in double quotes; then put the path in double quotes in the rule too. On Windows with the PowerShell tool, add the same rule as `PowerShell(...)`.
+The `*` in place of the version keeps the rule valid after each update of deep-review. The skill writes the path of the engine with forward slashes, so the rule matches it. The skill puts the path in double quotes when it holds a space or another character that the shell reads specially. Examples are an apostrophe, a parenthesis and `&`. Then put the path in double quotes in the rule too. The rule is a JSON string, so write each quote inside it as `\"`:
+
+```json
+"Bash(node \"C:/Users/John Smith/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs\" *)"
+```
+
+On Windows with the PowerShell tool, add the same rule as `PowerShell(...)`.
 
 The rule allows each command of the engine. Some of them run what they name, such as `--check <kind>=<command>`, which runs a check command.
 
