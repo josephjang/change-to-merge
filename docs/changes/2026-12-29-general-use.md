@@ -95,6 +95,7 @@ Each rule of the first commit is in the new text with the same meaning, except w
 
 - A request can choose the way without Orca when Orca is available (R1). In the first commit, the cases of the section "Work in a separate session" always use Orca.
 - When the runtime cannot continue a subagent, a correction goes to one new subagent (R16). In step 4 of the first commit, a correction never starts the agent again.
+- The Codex default for `diagnosis`, `gpt-6.3-astra` with `high`, is new (R7). The Codex reference of the first commit names no value for it.
 
 ### R5: The words that other text uses stay
 
@@ -107,7 +108,7 @@ Text outside this repository starts the skill and quotes it. These stay as they 
 
 ### R6: A settings file chooses the models
 
-Each user can have one file. Its path is `$XDG_CONFIG_HOME/change-to-merge/config.toml`, or `~/.config/change-to-merge/config.toml` when that variable is not set. On Windows it is `%APPDATA%\change-to-merge\config.toml`. The file starts with `schema = 1`. A table named `[claude.<work>]` or `[codex.<work>]` can set `model`, `effort` or both. The file holds nothing else: deep-review has its own settings for the models of its workers. Table 1 gives the names of the work.
+Each user can have one file. Its path is `$XDG_CONFIG_HOME/change-to-merge/config.toml`, or `~/.config/change-to-merge/config.toml` when that variable is not set. On Windows it is `%APPDATA%\change-to-merge\config.toml`. The file starts with `schema = 1`. A table named `[claude.<work>]` or `[codex.<work>]` can set `model`, `effort` or both. In a `claude` table, `model` is a name that both the Agent tool and `claude --model` take, such as `opus`. In a `codex` table, `model` is the name of a Codex model. It applies to a Codex worker, and to a subagent only where the subagent tool of Codex takes a model. The file holds nothing else: deep-review has its own settings for the models of its workers. Table 1 gives the names of the work.
 
 ```toml
 schema = 1
@@ -116,22 +117,24 @@ schema = 1
 effort = "high"
 ```
 
-Table 1. The kinds of work that have a model and an effort.
+Table 1. The kinds of work that have a model and an effort, with the main defaults of the references.
 
-| Name | Work |
-|---|---|
-| `design` | Step 2: the design and the proposal |
-| `design-review` | Step 2: the decisions and their options. Step 3: the review of the design. Step 8: the independent re-review of fixes |
-| `implementation` | Step 4: the implementation |
-| `writing` | Step 7: explanations and recommendations. Descriptions of pull requests |
-| `diagnosis` | The check of the code before the driver calls a refusal or a failure of the engine a defect |
-| `gate` | Step 6: the two readers of a judgment sheet |
+| Name | Work | Default in Claude Code | Default in Codex |
+|---|---|---|---|
+| `design` | Step 2: the design and the proposal | `fable` / `high` for complex code, otherwise `opus` / `xhigh` | `gpt-6.3-astra` / `xhigh` |
+| `design-review` | Step 2: the decisions and their options. Step 3: the review of the design. Step 8: the independent re-review of fixes | `opus` / `xhigh` | `gpt-6.3-astra` / `xhigh` |
+| `implementation` | Step 4: the implementation | `opus` / `xhigh` | `gpt-6.3-astra` / `medium` |
+| `writing` | Step 7: explanations and recommendations. Descriptions of pull requests | `opus` / `high` | `gpt-6.3-astra` / `medium` |
+| `diagnosis` | The check of the code before the driver calls a refusal or a failure of the engine a defect | `opus` / `high` | `gpt-6.3-astra` / `high` |
+| `gate` | Step 6: the two readers of a judgment sheet | `opus` / `xhigh` | `gpt-6.3-astra` / `xhigh` |
+
+The references also give variants of these values, such as a higher effort for complex work or for a design of high risk. The variants stay.
 
 ### R7: The order of the values is fixed
 
-A model or an effort in the request comes first, then the settings file, then the default in the reference. The defaults are the values that the references have today. The Claude reference has no value for the re-review of step 8, so that work takes the value of the design review. A value in the file also replaces the variants of its default, such as a higher effort for complex work. The values are for work that the driver gives to a worker or a subagent. They also decide whether the driver does small work itself (R1).
+A model or an effort in the request comes first, then the settings file, then the default in the reference. The defaults are the values that the references have today. The Codex reference names no value for `diagnosis`, so its default, `gpt-6.3-astra` with `high`, is a new value. The Claude reference has no value for the re-review of step 8, so that work takes the value of the design review. A field in the file replaces that field in each variant of its default, such as a higher effort for complex work. A field that the file does not set keeps its default, with its variants. For example, `model = "sonnet"` under `[claude.writing]` gives `sonnet` with `high`, and `xhigh` for complex questions. The values are for work that the driver gives to a worker or a subagent. They also decide whether the driver does small work itself (R1).
 
-The work goes on when a value cannot be used. For a name that the skill does not know, or a file that is not valid TOML, the driver says so and uses the defaults. For a model that is not available, it says so and uses the model of its own session.
+The work goes on when a value cannot be used. For a table or a key that the skill does not know, the driver says so and ignores that entry. For a file that is not valid TOML, or whose `schema` is missing or not 1, it says so and ignores the file. For a model that is not available, the rule of the first commit stays. The driver says so and uses an available equivalent that it is authorized to use.
 
 ### R8: The format of the repository comes first in a pull request
 
@@ -270,7 +273,7 @@ No check of the new text has run yet. These checks decide whether the work is do
 1. A reader who did not write the new text compares it with the first commit, rule by rule (R1, R3, R4, R5 and R8).
 2. A search of the text finds nothing that R9 excludes.
 3. The commands of the README run in clean home directories, for Claude Code and for Codex (R12 and R13). Until the publication, the path of a checkout stands in for the name on GitHub.
-4. New sessions name the model and the effort that they would use (R6 and R7). There are five cases: no file, one value in the file, a model in the request, an unknown name in the file, and invalid TOML.
+4. New sessions name the model and the effort that they would use (R6 and R7). There are six cases, each with its expected result. With no file, they name the defaults of Table 1. With one value in the file, that value replaces its field in each variant, and the other field keeps its default. With a model in the request, they name that model. With an unknown name in the file, they report it, ignore that entry and use the rest of the file. With invalid TOML, they report it and use the defaults. With a full model ID in a Claude table, such as `claude-opus-5-6`, they report it. They name an available equivalent, such as `opus`.
 5. The full run (D10 and D11) covers R9 and R10. It starts at step 6, so it does not run steps 2 and 4 without Orca.
 6. New sessions say which way they would take for a change, and do no work (R1). Two sessions without Orca each get a small change, and then a large change. One runs on the model that R7 selects for that work, and one on another model. A session with Orca gets a large change and a request that says not to use Orca. The expected answers are: the driver for the small change on the selected model, and one subagent, not an Orca worker, in each other case. Each answer gives its reason in one line.
 
