@@ -104,6 +104,7 @@ Each rule of the first commit is in the new text with the same meaning, except w
 - When the runtime cannot continue a subagent, a correction goes to one new subagent (R16). In step 4 of the first commit, a correction never starts the agent again.
 - The Codex default for `diagnosis`, `gpt-6.3-astra` with `high`, is new (R7). The Codex reference of the first commit names no value for it.
 - The Claude reference drops the exit file and the renewal of the Monitor tool (R10). Claude Code reports the exit of a background command itself.
+- When the request includes a review, step 0 resolves the engine of deep-review (R10). The first commit resolves it only in step 6.
 - Step 0 compares two plugins with the newest version that the marketplace of each offers: the installed deep-review, and this skill. It leaves this skill out when the skill was loaded from a folder. The first commit compares only deep-review, with its latest release, and deep-review has no releases.
 
 ### R5: The words that other text uses stay
@@ -157,7 +158,7 @@ The text has no workaround for a keyring, no Korean phrase and no rule for the r
 
 ### R10: The Claude reference finds and runs the engine the same way on each system
 
-It takes the folder of the installed version from `claude plugin list --json`, in the field `installPath`. It uses an entry `deep-review@deep-review` that is enabled. When more than one is enabled, it takes the narrower scope first: `local`, then `project`, then `user`. When the `claude` command is not found, the driver reports a blocker and stops.
+It takes the folder of the installed version from `claude plugin list --json`, in the field `installPath`. It uses an entry `deep-review@deep-review` that is enabled. When more than one is enabled, it takes the narrower scope first: `local`, then `project`, then `user`. When the `claude` command is not found, the driver reports a blocker and stops. When the request includes a review, step 0 already resolves the engine. So this stop comes before the design is paid for.
 
 The engine commands `review` and `answer` run as background commands of Claude Code. Only an unattended session, such as `claude -p`, has a time limit for a background command. The driver passes the longest limit explicitly, because the default limit is shorter. The command also stops when the session ends, so the driver tells the user to keep the session open. Each attempt keeps its stdout and its stderr in files of its own under `.audit/`. Claude Code reports the exit of a background command, so the reference drops the exit file and the renewal of the Monitor tool. In a session that ends with its turn, such as `claude -p`, the driver does not end its turn while a command runs. When a review is stopped, by the limit or by the end of the session, the driver runs the same command again. The engine then continues from its record.
 
@@ -174,7 +175,7 @@ In a clean home directory, the commands of the README install the plugin, and th
 The README is in English and gives:
 
 - what the skill does, and where it stops for the user;
-- what it needs: deep-review, Node 26 or newer, git, and `gh` with a login;
+- what it needs: deep-review, Node 26 or newer, git, and `gh` with a login. In Claude Code, also the `claude` command on the `PATH` of the session, in the desktop app and in an IDE extension too;
 - the cost: one review with its fixes can cost tens of USD. In Claude Code the budget of deep-review limits it. Codex reports no cost. The README also says what stops a review in Claude Code, and how to raise the time limit of an unattended session;
 - the installation, with the marketplace of deep-review first, and the way to get updates;
 - two allow rules in Claude Code: one for the commands of the deep-review engine, and `Edit(.audit/**)` for the files that hold their output. Claude Code checks the target of a redirect against `Edit` rules. With both rules, an unattended run does not stop at a permission prompt for a command of the engine. The full run tests these rules. The README also says that the other commands of a run need approval of their own;
