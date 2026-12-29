@@ -4,14 +4,16 @@ Read this reference when the driver is Claude Code. It supplements the shared st
 
 ## Delegation and models
 
-| Work | Tool | Model / effort |
-| --- | --- | --- |
-| Step 2 design and proposal | Orca Claude worker; without Orca, the driver or an Agent | `fable` / `high` (complex code design), or `opus` / `xhigh` (general or document-focused design); reserve `fable` / `max` for explicit highest-risk designs |
-| Step 2 decisions, step 3 design review | read-only Agent | `opus` / `xhigh` (or `opus` / `max` or `fable` / `high` for high-risk designs) |
-| Step 4 implementation | Orca Claude worker; without Orca, the driver or an Agent | `opus` / `xhigh` |
-| Step 7 questions, PR descriptions | Agent | `opus` / `high` (`xhigh` for complex review questions) |
-| Engine refusal/failure diagnosis | read-only Agent | `opus` / `high` (`xhigh` for complex code-path tracing) |
-| Gate judgment sheet | two independent read-only Agents | `opus` / `xhigh` |
+| Name | Work | Tool | Model / effort |
+| --- | --- | --- | --- |
+| `design` | Step 2 design and proposal | Orca Claude worker; without Orca, the driver or an Agent | `fable` / `high` (complex code design), or `opus` / `xhigh` (general or document-focused design); reserve `fable` / `max` for explicit highest-risk designs |
+| `design-review` | Step 2 decisions, step 3 design review, step 8 re-review of fixes | read-only Agent | `opus` / `xhigh` (or `opus` / `max` or `fable` / `high` for high-risk designs) |
+| `implementation` | Step 4 implementation | Orca Claude worker; without Orca, the driver or an Agent | `opus` / `xhigh` |
+| `writing` | Step 7 questions, PR descriptions | Agent | `opus` / `high` (`xhigh` for complex review questions) |
+| `diagnosis` | Engine refusal/failure diagnosis | read-only Agent | `opus` / `high` (`xhigh` for complex code-path tracing) |
+| `gate` | Gate judgment sheet | two independent read-only Agents | `opus` / `xhigh` |
+
+The column Name gives the name of the work in the settings file (SKILL.md).
 
 Use the Agent tool's `model` and `effort` fields; keep reviewers read-only.
 Use AskUserQuestion for decisions, one self-contained question per item.
