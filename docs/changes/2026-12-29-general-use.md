@@ -73,11 +73,13 @@ The repository has no program to build or to test. The checks of this change run
 
 ### R1: Each step works without Orca
 
-Where the text gives work to a worker, it also says who does that work without Orca. The driver makes a small design or implementation itself. A large one goes to one subagent, an agent that the runtime starts inside the driver's session. The subagent gets the same spec file as a worker, the file that holds its whole task. Work for which the request names another model also goes to a subagent.
+Where the text gives work to a worker, it also says who does that work without Orca. The driver makes a small design or implementation itself. A large one goes to one subagent, an agent that the runtime starts inside the driver's session. The subagent gets the same spec file as a worker, the file that holds its whole task. Work for which the request names another model also goes to a subagent. Without Orca, the driver runs the gates and the runs of deep-review with their fixes itself.
 
 "Large" has the meaning that the section "Work in a separate session" gives today: the work is long, or it fills the context of the driver. The driver says in one line which way it chose and why.
 
-Step 0 finds out once whether Orca is available. It is available when the session has the `orchestration` skill and the Orca executable of that skill runs.
+A request for a worker of the other runtime, such as a Codex worker in Claude Code, needs Orca. Without Orca, the driver does not start that worker, and it says why. Only a separate process could start the other runtime, and D4 rejects that way.
+
+Step 0 finds out once whether Orca is available. It is available when the session has the `orchestration` skill and the Orca executable of that skill reports that Orca runs. A request can choose the way without Orca also when Orca is available.
 
 ### R2: A request for a separate session gets an answer without Orca
 
@@ -85,11 +87,13 @@ The driver says that Orca is not available. It writes the spec file and gives th
 
 ### R3: With Orca, nothing changes
 
-The same work goes to workers, with the same launch command, the same spec file and the same commands for corrections and questions.
+The same work goes to workers, with the same launch command, the same spec file and the same commands for corrections and questions. When the request chooses the way without Orca, R1 applies instead.
 
 ### R4: The workflow keeps its steps, approvals and stops
 
-Each rule of the first commit is in the new text with the same meaning, except where this proposal moves, removes or changes it. The pull request lists those exceptions.
+Each rule of the first commit is in the new text with the same meaning, except where this proposal moves, removes or changes it. The pull request lists those exceptions. R8 to R11 move, remove or change rules of the first commit. The amendments after the review of the design add these exceptions:
+
+- A request can choose the way without Orca when Orca is available (R1). In the first commit, the cases of the section "Work in a separate session" always use Orca.
 
 ### R5: The words that other text uses stay
 
@@ -158,7 +162,7 @@ The README is in English and gives:
 - the installation, with the marketplace of deep-review first, and the way to get updates;
 - the settings file, with an example;
 - what Orca adds;
-- what was not tested: a full run in Codex, and each run on macOS and Windows;
+- what was not tested: a full run in Codex, steps 2 to 4 without Orca, and each run on macOS and Windows;
 - the license.
 
 ### R14: The repository has a license and rules for its editors
@@ -215,7 +219,7 @@ The pull request of this proposal is the test. The new text carries it from step
 
 ### D11: The full run goes without Orca
 
-The way without Orca is new, and the way with Orca has been in use. The run starts the skill of the pull request by its full name, `/change-to-merge:change-to-merge`. The short name starts a copy in a skills folder when one exists, not the plugin.
+The way without Orca is new, and the way with Orca has been in use. The maintainer's machine has Orca, so the request of the run says not to use it (R1). The decision log of the run records what step 0 found about Orca, and the way that the driver chose. The run starts the skill of the pull request by its full name, `/change-to-merge:change-to-merge`. The short name starts a copy in a skills folder when one exists, not the plugin.
 
 ### D12: One set of manifests for both runtimes
 
@@ -260,7 +264,8 @@ No check of the new text has run yet. These checks decide whether the work is do
 2. A search of the text finds nothing that R9 excludes.
 3. The commands of the README run in clean home directories, for Claude Code and for Codex (R12 and R13). Until the publication, the path of a checkout stands in for the name on GitHub.
 4. New sessions name the model and the effort that they would use (R6 and R7). There are five cases: no file, one value in the file, a model in the request, an unknown name in the file, and invalid TOML.
-5. The full run (D10 and D11) covers R1, R9 and R10.
+5. The full run (D10 and D11) covers R9 and R10. It starts at step 6, so it does not run steps 2 and 4 without Orca.
+6. New sessions say which way they would take for a change, and do no work (R1). A session without Orca gets a small change, and then a large change. A session with Orca gets a large change and a request that says not to use Orca. The expected answers are: the driver for the small change, and one subagent, not an Orca worker, for each large change. Each answer gives its reason in one line.
 
 The facts in Table 2 come from tests with a draft of the plugin and with small test plugins. The tests ran on 2026-12-29 on Linux, with Claude Code 2.1.358 and Codex 0.180.0.
 
