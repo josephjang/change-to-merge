@@ -67,7 +67,7 @@ When a value cannot be used, the work goes on. For a table or a key that this sk
 
 When Orca is available (step 0), use a separate Orca session (the `orchestration` skill) in these cases, unless the request chooses the way without Orca:
 
-- The user asks for one ("별도 세션에서", "독립 세션에서").
+- The user asks for one ("in a separate session", "in an independent session").
 - The work is long or fills the context: an implementation, a gate, a run of deep-review with its fixes.
 - The work needs a model other than the driver's.
 
@@ -110,10 +110,10 @@ codex '$change-to-merge:change-to-merge <spec file>'
 
 ## 0. Probe the environment once
 
-- Run `gh auth status`. If an Orca chat cannot reach the Linux keyring, use the environment and permission guidance in the runtime reference before concluding that login is missing.
-- Look for shell wrappers that break commands, such as a `git` alias or a `cd` hook. Use `command git` and absolute paths when any shows up.
-- Keep a decision log, worker specs and working files in `.audit/`, which you add to `.git/info/exclude`. Never commit them.
-- Before a run of deep-review on another repository, compare the selected installed engine or plugin with the latest release. When it is older, say so and offer to update it.
+- Run `gh auth status`. When it fails, report the actual error; do not assume that a new login is necessary before checking.
+- Look for shell wrappers that break commands, such as a `git` alias or a `cd` hook. When any shows up, call the program past the wrapper (in a POSIX shell, `command git`), and use absolute paths.
+- Keep a decision log, worker specs and working files in `.audit/`, which you add to the exclude file of Git (`git rev-parse --git-path info/exclude` prints its path). Never commit them.
+- Before a run of deep-review, compare the selected installed engine or plugin with the newest version that its marketplace offers. When it is older, say so and offer to update it.
 - Find out once whether Orca is available: the session has the `orchestration` skill, and the Orca executable of that skill reports that Orca runs. A request can choose the way without Orca also when Orca is available.
 - Read the settings file (Who does each step) when it exists.
 
@@ -155,7 +155,7 @@ When a PR already holds the proposal, push the implementation to it, and rewrite
 
 ## 6. Review the PR with deep-review
 
-deep-review reviews a PR with model workers and, with `--fix`, fixes what it decides to fix. Resolve the engine and review runtime from the driver's reference and the user’s request; verify the selected engine exists and supports that runtime. In the deep-review repository itself use the PR's own matching engine bundle. Below, `<engine>` and `<runtime>` mean those resolved values; `deep-review <command>` means `node <engine> <command>` with the selected engine, not an unrelated executable. For a run already started, preserve its original engine, runtime, scope, head, and run ID rather than switching providers or starting over. Use that same engine for status, report, answer, publish, and commit (including a head-matched archived bundle when needed).
+deep-review reviews a PR with model workers and, with `--fix`, fixes what it decides to fix. Resolve the engine and review runtime from the driver's reference and the user’s request; verify the selected engine exists and supports that runtime. Below, `<engine>` and `<runtime>` mean those resolved values; `deep-review <command>` means `node <engine> <command>` with the selected engine, not an unrelated executable. For a run already started, preserve its original engine, runtime, scope, head, and run ID rather than switching providers or starting over. Use that same engine for status, report, answer, publish, and commit. Report a usage error of the engine as a possible mismatch between this text and the installed engine, not as a defect of the engine.
 
 ### Before the run
 
@@ -184,7 +184,6 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
 - Publish before any fix is pushed to the reviewed PR's branch: a push moves the head, and `publish` refuses a head that is not the run's. Local commits do not move the PR's head. If publishing is excluded, state that later publishing the original review may be impossible; if required publishing is blocked, resolve it or obtain a decision to omit it before moving the head.
 - `publish` is refused while a `review` command holds the run's lock.
 - Run `publish --dry-run` first and read it. Afterwards, check that a second `publish` posts nothing.
-- When the fix pass's checks rebuild an engine bundle inside the tree, as in the deep-review repository, publish and answer with the bundle from the PR head: `git archive HEAD <bundle dir> | tar -x -C /tmp/<dir>`.
 
 ### Real-run gates (at the stage they verify)
 
@@ -214,7 +213,7 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
   3. Rebuild generated output when the repository asks for it, then run the full checks and verify at the head. Apply the re-review and gate rules below.
   4. Push, and update the PR description so that it covers the fixes.
 - **As a stacked PR, when the user asks for it, or when the author should review the fixes apart from the change.**
-  1. Run `command git switch -c fix/<topic>-findings`, then `deep-review commit --run <id>`.
+  1. Run `git switch -c fix/<topic>-findings`, then `deep-review commit --run <id>`.
   2. Rebase, check, rebuild and verify as above, including re-review and gates.
   3. Push, and open the PR against the base PR's branch.
   4. In that PR, say what each fix changes for a user, the questions with their answers, the departures from rules, and notes on the commits. Link it from the base PR's description.
@@ -231,7 +230,7 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
 
 ### Merge
 
-- Never merge without the user's word. A word with a condition is a word: on "CI 통과하면 머지해" ("merge when CI passes"), merge once every job passes at the exact head and all other merge-ready conditions are satisfied. When asked, merge with the repository's method, from the top of the stack down:
+- Never merge without the user's word. A word with a condition is a word: on "merge when CI passes", merge once every job passes at the exact head and all other merge-ready conditions are satisfied. When asked, merge with the repository's method, from the top of the stack down:
   1. Merge the stacked PR into the base branch.
   2. Check that the merged tree equals the head that passed CI (`git diff <tested head> <new head>` is empty).
   3. Update the base PR's description.
