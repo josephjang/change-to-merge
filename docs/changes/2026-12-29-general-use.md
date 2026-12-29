@@ -94,6 +94,7 @@ The same work goes to workers, with the same launch command, the same spec file 
 Each rule of the first commit is in the new text with the same meaning, except where this proposal moves, removes or changes it. The pull request lists those exceptions. R8 to R11 move, remove or change rules of the first commit. The amendments after the review of the design add these exceptions:
 
 - A request can choose the way without Orca when Orca is available (R1). In the first commit, the cases of the section "Work in a separate session" always use Orca.
+- When the runtime cannot continue a subagent, a correction goes to one new subagent (R16). In step 4 of the first commit, a correction never starts the agent again.
 
 ### R5: The words that other text uses stay
 
@@ -173,6 +174,10 @@ The README is in English and gives:
 
 The driver asks before each merge, before it deletes a copy of the skill that is in use, and before the repository becomes public. For the last question it shows the results of the checks, the README, and the fact that deep-review has no license.
 
+### R16: A subagent gets corrections and answers as a worker does
+
+A subagent cannot ask the user a question during its work. The spec file tells it to return the questions that block it, with the work done so far. The driver asks the user, and then continues the same subagent with the answers. A correction, such as an amendment from step 3, goes to the same subagent too. The driver uses the tool of its runtime that continues a subagent, such as SendMessage in Claude Code. When the runtime has no such tool, the driver starts one new subagent with an amended spec file, and says so.
+
 ## Decisions
 
 The maintainer made decisions D1 to D10 on 2026-12-29. The writer of this proposal made the others.
@@ -191,7 +196,7 @@ A collection of skills would also install skills that the user did not ask for. 
 
 ### D4: Without Orca, the size of the change decides
 
-A subagent for each change keeps the context of the driver small, but a small change then pays for a handover and a check. A separate process, `claude -p` or `codex exec`, is closest to a worker. It cannot ask a question during the work, and it needs its own permissions. In the recorded sessions without Orca, the driver made the small changes, and a subagent made the two large ones.
+A subagent for each change keeps the context of the driver small, but a small change then pays for a handover and a check. A separate process, `claude -p` or `codex exec`, is closest to a worker, but it needs its own permissions. A subagent uses the permissions of the driver's session. Neither can ask the user a question during the work. A subagent returns its questions, and the driver continues it with the answers (R16). In the recorded sessions without Orca, the driver made the small changes, and a subagent made the two large ones.
 
 ### D5: A settings file for each user
 
