@@ -88,33 +88,36 @@ The new version loads in your next session, or after `/reload-plugins`. You can 
 
 In Codex, `codex plugin marketplace upgrade change-to-merge` and `codex plugin marketplace upgrade deep-review` get the newest commit. Codex can also get the newest commit by itself when a session starts; the README of deep-review describes how.
 
-## An allow rule for the engine
+## Allow rules for the engine
 
-The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. In the default permission mode, Claude Code asks before each command that no rule allows, except for some commands that only read, such as `ls`. An unattended run stops at the first such question. The allow rule below, in `~/.claude/settings.json`, covers only the commands of the engine.
+The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. In the default permission mode, Claude Code asks before each command that no rule allows, except for some commands that only read, such as `ls`. An unattended run stops at the first such question. The two allow rules below, in `~/.claude/settings.json`, cover only the commands of the engine and the files in `.audit/`.
 
 An unattended run also needs approval for its other commands, such as `claude plugin list`, `gh`, `git push` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. A rule that allows every `git push` also allows a force push.
 
-To write the rule, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. For example:
+The first rule allows the commands of the engine. To write it, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. Copy the second rule as it is. For example:
 
 ```json
 {
   "permissions": {
     "allow": [
-      "Bash(node /home/you/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs *)"
+      "Bash(node /home/you/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs *)",
+      "Edit(.audit/**)"
     ]
   }
 }
 ```
 
-The `*` in place of the version keeps the rule valid after each update of deep-review. The skill writes the path of the engine with forward slashes, so the rule matches it. The skill puts the path in double quotes when it holds a space or another character that the shell reads specially. Examples are an apostrophe, a parenthesis and `&`. Then put the path in double quotes in the rule too. The rule is a JSON string, so write each quote inside it as `\"`:
+The second rule is necessary because the skill writes the output of the engine to files in `.audit/`. Claude Code checks the target of a redirect against the `Edit` rules, not against the `Bash` rule. The relative path counts from the current directory. So one rule serves each repository, when you start the session at the root of the repository.
+
+The `*` in place of the version keeps the first rule valid after each update of deep-review. The skill writes the path of the engine with forward slashes, so the rule matches it. The skill puts the path in double quotes when it holds a space or another character that the shell reads specially. Examples are an apostrophe, a parenthesis and `&`. Then put the path in double quotes in the rule too. The rule is a JSON string, so write each quote inside it as `\"`:
 
 ```json
 "Bash(node \"C:/Users/John Smith/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs\" *)"
 ```
 
-On Windows with the PowerShell tool, add the same rule as `PowerShell(...)`.
+On Windows with the PowerShell tool, write the first rule as `PowerShell(...)`.
 
-The rule allows each command of the engine. Some of them run what they name, such as `--check <kind>=<command>`, which runs a check command.
+The first rule allows each command of the engine. Some of them run what they name, such as `--check <kind>=<command>`, which runs a check command.
 
 ## Choosing the models
 
