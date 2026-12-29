@@ -96,6 +96,7 @@ Each rule of the first commit is in the new text with the same meaning, except w
 - A request can choose the way without Orca when Orca is available (R1). In the first commit, the cases of the section "Work in a separate session" always use Orca.
 - When the runtime cannot continue a subagent, a correction goes to one new subagent (R16). In step 4 of the first commit, a correction never starts the agent again.
 - The Codex default for `diagnosis`, `gpt-6.3-astra` with `high`, is new (R7). The Codex reference of the first commit names no value for it.
+- The Claude reference drops the exit file and the renewal of the Monitor tool (R10). Claude Code reports the exit of a background command itself.
 
 ### R5: The words that other text uses stay
 
@@ -146,7 +147,9 @@ The text has no workaround for a keyring, no Korean phrase and no rule for the r
 
 ### R10: The Claude reference finds and runs the engine the same way on each system
 
-It takes the folder of the installed version from `claude plugin list --json`, in the field `installPath`. It starts a long command as a background command of Claude Code, with the longest time limit. When the limit stops a review, the driver runs the same command again, and the engine continues from its record.
+It takes the folder of the installed version from `claude plugin list --json`, in the field `installPath`. It uses an entry `deep-review@deep-review` that is enabled. When more than one is enabled, it takes the narrower scope first: `local`, then `project`, then `user`. When the `claude` command is not found, the driver reports a blocker and stops.
+
+The engine commands `review` and `answer` run as background commands of Claude Code. The driver sets the longest time limit explicitly, because the default limit is shorter. Each attempt keeps its stdout and its stderr in files of its own under `.audit/`. Claude Code reports the exit of a background command, so the reference drops the exit file and the renewal of the Monitor tool. The driver does not end its turn while a command runs. When the limit stops a review, the driver runs the same command again, and the engine continues from its record.
 
 ### R11: The rule for the repository of deep-review moves there first
 
