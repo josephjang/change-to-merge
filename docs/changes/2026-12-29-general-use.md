@@ -90,7 +90,7 @@ claude '/change-to-merge:change-to-merge <spec file>'
 codex '$change-to-merge:change-to-merge <spec file>'
 ```
 
-`<spec file>` is the absolute path of the spec file. Each prompt is in single quotes, because inside double quotes a shell such as bash or PowerShell reads `$change` as a variable. Then the driver stops. It does not start a subagent in place of that session.
+`<spec file>` is the absolute path of the spec file. Each prompt is in single quotes, because inside double quotes a shell such as bash or PowerShell reads `$change` as a variable. The driver tells the user to run the command in the worktree that the spec file names, and gives its path. The new session then loads the rules and the settings of that repository. Then the driver stops. It does not start a subagent in place of that session.
 
 ### R3: With Orca, nothing changes
 
