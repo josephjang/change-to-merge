@@ -286,7 +286,7 @@ Users get the main branch of both repositories. The skill text can then name a c
 
 ## Verification
 
-No check of the new text has run yet. These checks decide whether the work is done:
+These checks decide whether the work is done:
 
 1. A reader who did not write the new text compares it with the first commit, rule by rule (R1, R3, R4, R5 and R8).
 2. A search of the text finds no match for these patterns (R9): `keyring`, `DBUS_SESSION_BUS_ADDRESS`, `/run/user`, `setsid`, `nohup`, `ls -td`, `/tmp/`, `.git/info/exclude`, `$CODEX_HOME`, `~/.codex`, `deep-review repository`, `dist/`, `git archive`, and any Hangul syllable. Each match of `command git` is the example for a POSIX shell. A search cannot show that each command and path works on Linux, macOS and Windows. The reader of check 1 also checks them.
@@ -298,6 +298,17 @@ No check of the new text has run yet. These checks decide whether the work is do
 8. The main branch of deep-review has the rule of R11 in its `AGENTS.md` before the new text replaces a copy of the skill in use.
 9. A reader checks `LICENSE`, `CLAUDE.md` and `AGENTS.md` of this repository against R14.
 10. The driver asks the maintainer before each merge, before each deletion of a copy of the skill, and before the publication (R15). Before a deletion, it lists the text that starts the skill by its short name in Codex. Before the publication, it shows the results of the checks, the README, and that deep-review has no license.
+
+Results on 2026-12-29, on Linux with Claude Code 2.1.358 and Codex 0.180.0. Checks 5, 8 and 10 have not run yet.
+
+- Check 1 passed. A reader who did not write the text compared it with the first commit and found no rule lost and no change outside the requirements. It found four small gaps, which the commit "fix(skill): Settle the small findings of the rule-by-rule check" closes: the commands of R2 in cmd.exe, the message when the request chose the way without Orca, the PowerShell tool in the Claude reference, and one sentence about `gh`.
+- Check 2 passed. Each pattern has 0 matches in `skills/`, and `command git` has 1 match, the example for a POSIX shell.
+- Check 3 passed with a local clone in place of the name on GitHub. In a clean home of Claude Code, the installation reported "+ 1 dependency: deep-review", and `claude plugin validate` passed with three warnings: no version (D9), a `CLAUDE.md` at the root of the plugin that a plugin does not load (R14), and no icon. In a clean home of Codex, the four commands of the README installed both plugins, and Codex found the skill from `.claude-plugin/` alone.
+- Check 4 passed in all six cases, with sessions of `claude -p` that loaded the plugin of the checkout and could only read files. A first try was not valid: the sessions had no permission to read the reference and the settings file.
+- Check 6 passed. The sessions without Orca were told in the prompt that step 0 found no Orca, because a session without the environment of Orca could start the screen reader `orca` of the desktop. The first try with a small change on Opus gave the work to a subagent: the session read the alias `opus` as a newer model. The commit "fix(skill): Say how the driver compares its model with the selected one" fixes this, and the same case then gave the expected answer.
+- Check 7 passed. The session gave both commands in single quotes and stopped without a subagent.
+- Check 9 passed. `LICENSE` is the MIT license for Jeongho Jang, `CLAUDE.md` imports `AGENTS.md`, and `AGENTS.md` says the three things of R14.
+- For check 8, the rule of R11 is in [deep-review#188](https://github.com/josephjang/deep-review/pull/188), which is not merged yet.
 
 The facts in Table 2 come from tests with a draft of the plugin and with small test plugins. The tests ran on 2026-12-29 on Linux, with Claude Code 2.1.358 and Codex 0.180.0.
 
