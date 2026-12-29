@@ -151,7 +151,7 @@ For a non-trivial design, spawn a fresh read-only agent on the model for `design
 
 ## 5. Open the PR
 
-When a PR already holds the proposal, push the implementation to it, and rewrite its description so that it covers the implementation. Otherwise open it ready, not draft. Describe it in exactly three sections, Motivation, Modifications and Result, also where the repository has a PR template, written for an engineer new to the code. Push only your own branch.
+When a PR already holds the proposal, push the implementation to it, and rewrite its description so that it covers the implementation. Otherwise open it ready, not draft. Follow the format that the repository defines for a PR description, in a template or in its documents. Where the repository defines none, describe it in three sections, Motivation, Modifications and Result. Write it for an engineer new to the code. Push only your own branch.
 
 ## 6. Review the PR with deep-review
 
