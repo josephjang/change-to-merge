@@ -34,7 +34,7 @@ The skill keeps its decision log and its working files in the folder `.audit/` o
 - Node 26 or newer, which the engine of deep-review runs on.
 - git.
 - `gh`, the GitHub command, with a login (`gh auth login`).
-- Claude Code or Codex.
+- Claude Code or Codex. In Claude Code, the `claude` command must be on the `PATH` of the session, because the skill and deep-review run it. This also applies in the desktop app and in an IDE extension, which may not add the command.
 
 ## What it costs
 
