@@ -65,7 +65,7 @@ When a value cannot be used, the work goes on. For a table or a key that this sk
 
 ## Work in a separate session
 
-When Orca is available (step 0), use a separate Orca session (the `orchestration` skill) in these cases, unless the request chooses the way without Orca:
+On the way with Orca (step 0), use a separate Orca session (the `orchestration` skill) in these cases:
 
 - The user asks for one ("in a separate session", "in an independent session").
 - The work is long or fills the context: an implementation, a gate, a run of deep-review with its fixes.
@@ -89,13 +89,13 @@ A subagent cannot ask the user during its work. When it returns its questions, a
 
 ### Without Orca
 
-Take this way when Orca is not available, or when the request chooses it. Say in one line which way you chose and why.
+Take this way when step 0 chose it. Say in one line which way you chose and why.
 
 - Make a small design or implementation yourself only when your own model is the model that this skill selects for that work (Who does each step). Compare as exactly as the selected model is named: a family name such as `opus` matches any Opus model, and a full version that the request names matches only that version. When the tool that starts the subagent takes only family names, say that the exact version cannot be set, and use the family name. The effort does not count. Otherwise, and for a large one, give it to one subagent, with the same spec file as a worker. Large means what it means above: the work is long, or it fills your context. When you make the work yourself and the request or the settings file sets an effort for it, say in the line about your way that this effort is not applied.
 - Give work for which the request names another model to a subagent too.
 - Run the gates and the runs of deep-review with their fixes yourself.
 - A worker of the other runtime, such as a Codex worker in Claude Code, needs Orca. Do not start one, and say why.
-- When the user asks for a separate session, say that Orca is not available, or that the request chose the way without it. Write the spec file and give the two commands below, then stop. Do not start a subagent in place of that session. Each command starts a new session with this skill on that file, one for each runtime. `<spec file>` is its absolute path. Keep each prompt in single quotes: inside double quotes, a shell such as bash or PowerShell reads `$change` as a variable. When the path holds an apostrophe, escape it for the user's shell: as `'\''` in a POSIX shell, and as `''` in PowerShell. In cmd.exe, which does not read `$` and does not take single quotes, use double quotes instead.
+- When the user asks for a separate session, give the reason that step 0 found: Orca is not available, or the request chose this way. Write the spec file and give the two commands below, then stop. Do not start a subagent in place of that session. Each command starts a new session with this skill on that file, one for each runtime. `<spec file>` is its absolute path. Keep each prompt in single quotes: inside double quotes, a shell such as bash or PowerShell reads `$change` as a variable. When the path holds an apostrophe, escape it for the user's shell: as `'\''` in a POSIX shell, and as `''` in PowerShell. In cmd.exe, which does not read `$` and does not take single quotes, use double quotes instead.
 
 ```sh
 claude '/change-to-merge:change-to-merge <spec file>'
@@ -115,7 +115,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 - Look for shell wrappers that break commands, such as a `git` alias or a `cd` hook. When any shows up, call the program past the wrapper (in a POSIX shell, `command git`), and use absolute paths.
 - Keep a decision log, worker specs and working files in `.audit/`, which you add to the exclude file of Git (`git rev-parse --git-path info/exclude` prints its path). Never commit them.
 - Before a run of deep-review, compare the selected installed engine or plugin with the newest version that its marketplace offers. When it is older, say so and offer to update it.
-- Find out once whether Orca is available: the session has the `orchestration` skill, and the Orca executable of that skill reports that Orca runs. A request can choose the way without Orca also when Orca is available.
+- Find out once whether Orca is available: the session has the `orchestration` skill, and the Orca executable of that skill reports that Orca runs. Then settle the way of this run. It is the way with Orca when Orca is available and the request does not choose the way without it. Otherwise it is the way without Orca. Record the way and its reason in the decision log.
 - Read the settings file (Who does each step) when it exists.
 
 ## 1. Frame
