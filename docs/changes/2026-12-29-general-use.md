@@ -83,7 +83,14 @@ Step 0 finds out once whether Orca is available. It is available when the sessio
 
 ### R2: A request for a separate session gets an answer without Orca
 
-The driver says that Orca is not available. It writes the spec file and gives the command that starts a new session with this skill and that file. It does not start a subagent in place of that session.
+The driver says that Orca is not available. It writes the spec file and gives two commands that start a new session with this skill and that file, one for each runtime:
+
+```sh
+claude '/change-to-merge:change-to-merge <spec file>'
+codex '$change-to-merge:change-to-merge <spec file>'
+```
+
+`<spec file>` is the absolute path of the spec file. Each prompt is in single quotes, because inside double quotes a shell such as bash or PowerShell reads `$change` as a variable. Then the driver stops. It does not start a subagent in place of that session.
 
 ### R3: With Orca, nothing changes
 
@@ -281,6 +288,7 @@ No check of the new text has run yet. These checks decide whether the work is do
 4. New sessions name the model and the effort that they would use (R6 and R7). There are six cases, each with its expected result. With no file, they name the defaults of Table 1. With one value in the file, that value replaces its field in each variant, and the other field keeps its default. With a model in the request, they name that model. With an unknown name in the file, they report it, ignore that entry and use the rest of the file. With invalid TOML, they report it and use the defaults. With a full model ID in a Claude table, such as `claude-opus-5-6`, they report it. They name an available equivalent, such as `opus`.
 5. The full run (D10 and D11) covers R9 and R10. It starts at step 6, so it does not run steps 2 and 4 without Orca.
 6. New sessions say which way they would take for a change, and do no work (R1). Two sessions without Orca each get a small change, and then a large change. One runs on the model that R7 selects for that work, and one on another model. A session with Orca gets a large change and a request that says not to use Orca. The expected answers are: the driver for the small change on the selected model, and one subagent, not an Orca worker, in each other case. Each answer gives its reason in one line.
+7. A session without Orca gets a request for a separate session (R2). The expected result: it writes the spec file, gives both commands, and stops. Each command starts the skill on that spec file in a new session.
 
 The facts in Table 2 come from tests with a draft of the plugin and with small test plugins. The tests ran on 2026-12-29 on Linux, with Claude Code 2.1.358 and Codex 0.180.0.
 
