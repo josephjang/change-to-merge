@@ -90,7 +90,7 @@ A subagent cannot ask the user during its work. When it returns its questions, a
 
 Take this way when Orca is not available, or when the request chooses it. Say in one line which way you chose and why.
 
-- Make a small design or implementation yourself only when your own model is the model that this skill selects for that work (Who does each step). Otherwise, and for a large one, give it to one subagent, with the same spec file as a worker. Large means what it means above: the work is long, or it fills your context.
+- Make a small design or implementation yourself only when your own model is the model that this skill selects for that work (Who does each step). Compare by the name that the runtime reference uses: any Opus model is `opus`. The effort does not count. Otherwise, and for a large one, give it to one subagent, with the same spec file as a worker. Large means what it means above: the work is long, or it fills your context.
 - Give work for which the request names another model to a subagent too.
 - Run the gates and the runs of deep-review with their fixes yourself.
 - A worker of the other runtime, such as a Codex worker in Claude Code, needs Orca. Do not start one, and say why.
