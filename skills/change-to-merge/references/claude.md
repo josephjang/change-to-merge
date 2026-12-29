@@ -30,15 +30,15 @@ If the user requests a Codex worker, use that worker's runtime reference for its
 
 ## Environment and deep-review
 
-- For a new Claude review, use `--runtime claude`. Resolve the installed engine with `ls -td ~/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs | head -1` or the engine path named by the installed Claude deep-review skill. Respect an existing run's original engine and runtime.
+- For a new Claude review, use `--runtime claude`. Resolve the installed engine from `claude plugin list --json`: take the `installPath` of an entry `deep-review@deep-review` that is enabled. When more than one is enabled, take the narrower scope first: `local`, then `project`, then `user`. The engine is `engine/main.mjs` in that folder. Write its path with forward slashes, in double quotes only when it holds a space, so that the user's allow rule for the engine matches it. When the `claude` command is not found, report a blocker and stop. Respect an existing run's original engine and runtime.
 - Report the engine's scope, budget, and actual spend; obtain any needed approval under the shared workflow.
 
 ## Long-running commands
 
-Run deep-review commands detached so a tool timeout does not kill them. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime and approved flags):
+Run the engine commands `review` and `answer` as background commands of the Bash tool. Set the longest time limit that the tool takes explicitly, because the default limit is shorter. Keep the stdout and the stderr of each attempt in files of its own under `.audit/`. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime, approved flags and attempt number):
 
 ```sh
-setsid nohup sh -c 'node <engine> review --runtime claude --pr <n> [--fix] > .audit/gate/review.stdout 2> .audit/gate/review.stderr; echo "exit $?" > .audit/gate/review.exit' &
+node <engine> review --runtime claude --pr <n> [--fix] > .audit/gate/review-1.stdout 2> .audit/gate/review-1.stderr
 ```
 
-Use distinct output and exit paths for each command or attempt so an old exit file is not mistaken for completion. Watch phase lines, failures, and the exit file with Monitor. A Monitor ends after 30 minutes; arm it again until the exit file appears. Give background waits a time limit longer than the work. If Monitor is unavailable, poll the command's logs and terminal exit using the available authorized tools. Resume the same review on interruption, never restart a completed phase.
+Use distinct output paths for each command or attempt. Claude Code reports the exit of a background command, with its exit code; then read the two files. Read phase lines and failures in the stderr file while the command runs. In a session that ends with its turn, such as `claude -p`, do not end the turn while a command runs. When the time limit stops a review, run the same command again, with new output paths: the engine continues from its record. If the Bash tool cannot run a command in the background, watch the command's logs and terminal exit using the available authorized tools. Resume the same review on interruption, never restart a completed phase.
