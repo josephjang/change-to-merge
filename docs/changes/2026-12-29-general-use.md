@@ -107,6 +107,8 @@ Text outside this repository starts the skill and quotes it. These stay as they 
 - the phrases "delegated design approval" and "a grant of full autonomy", and the unattended flow with one `review --fix` command;
 - the folder `.audit/` for the decision log, the spec files and the output of checks.
 
+There is one exception. In Codex, the plugin starts the skill as `$change-to-merge:change-to-merge` (R12). The short name `$change-to-merge` works only while a copy of the skill is in a skills folder.
+
 ### R6: A settings file chooses the models
 
 Each user can have one file. Its path is `$XDG_CONFIG_HOME/change-to-merge/config.toml`, or `~/.config/change-to-merge/config.toml` when that variable is not set. On Windows it is `%APPDATA%\change-to-merge\config.toml`. The file starts with `schema = 1`. A table named `[claude.<work>]` or `[codex.<work>]` can set `model`, `effort` or both. In a `claude` table, `model` is a name that both the Agent tool and `claude --model` take, such as `opus`. In a `codex` table, `model` is the name of a Codex model. It applies to a Codex worker, and to a subagent only where the subagent tool of Codex takes a model. The file holds nothing else: deep-review has its own settings for the models of its workers. Table 1 gives the names of the work.
@@ -178,7 +180,7 @@ The README is in English and gives:
 
 ### R15: The maintainer decides each step that is hard to undo
 
-The driver asks before each merge, before it deletes a copy of the skill that is in use, and before the repository becomes public. For the last question it shows the results of the checks, the README, and the fact that deep-review has no license.
+The driver asks before each merge, before it deletes a copy of the skill that is in use, and before the repository becomes public. Before it asks about a deletion, it lists the text outside this repository that starts the skill by `$change-to-merge` in Codex. For the last question it shows the results of the checks, the README, and the fact that deep-review has no license.
 
 ### R16: A subagent gets corrections and answers as a worker does
 
