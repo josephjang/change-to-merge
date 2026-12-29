@@ -82,7 +82,7 @@ Use the `orchestration` skill and the worker-launch instructions in the runtime 
 - What to report at the end: commits by subject, checks with counts, run ids, spend, and departures from the design.
 - For a subagent: return the questions that block it, with the work done so far.
 
-Send a correction or a follow-up to the same worker with `orca orchestration send --to <dispatch> --subject <s> --body-file <f>`. Do not start a new worker for it. Answer a worker's question with `orca orchestration reply`. Relay a worker's question that only the user can answer, with the background it needs.
+Send a correction or a follow-up to the same worker with `ORCA orchestration send --to <dispatch> --subject <s> --body-file <f>`, with `ORCA` replaced by the executable that the `orchestration` skill selects. Do not start a new worker for it. Answer a worker's question with `ORCA orchestration reply`. Relay a worker's question that only the user can answer, with the background it needs.
 
 A subagent cannot ask the user during its work. When it returns its questions, ask the user, then continue the same subagent with the answers, with the tool that the runtime reference names. Send a correction, such as an amendment from step 3, to the same subagent too. When the runtime cannot continue a subagent, start one new subagent with an amended spec file, and say so.
 
