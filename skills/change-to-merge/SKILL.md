@@ -114,7 +114,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 - Run `gh auth status`. When it fails, report the actual error; do not conclude from it alone that a new login is necessary.
 - Look for shell wrappers that break commands, such as a `git` alias or a `cd` hook. When any shows up, call the program past the wrapper (in a POSIX shell, `command git`), and use absolute paths.
 - Keep a decision log, worker specs and working files in `.audit/`, which you add to the exclude file of Git (`git rev-parse --git-path info/exclude` prints its path). Never commit them.
-- Before a run of deep-review, compare the selected installed engine or plugin with the newest version that its marketplace offers. When it is older, say so and offer to update it.
+- Before a run of deep-review, compare two plugins, each with the newest version that its own marketplace offers: the selected installed engine or plugin of deep-review, and this skill when it is installed as a plugin. Refresh each marketplace before you compare. When a plugin is older, say so and offer to update it. A new version of this skill loads in the next session, so go on with the text you have, unless the user wants to start again. Leave this skill out when it was loaded from a folder, such as a skills folder or a checkout.
 - Find out once whether Orca is available: the session has the `orchestration` skill, and the Orca executable of that skill reports that Orca runs. Then settle the way of this run. It is the way with Orca when Orca is available and the request does not choose the way without it. Otherwise it is the way without Orca. Record the way and its reason in the decision log.
 - Read the settings file (Who does each step) when it exists.
 

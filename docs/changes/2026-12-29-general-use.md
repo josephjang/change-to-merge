@@ -104,7 +104,7 @@ Each rule of the first commit is in the new text with the same meaning, except w
 - When the runtime cannot continue a subagent, a correction goes to one new subagent (R16). In step 4 of the first commit, a correction never starts the agent again.
 - The Codex default for `diagnosis`, `gpt-6.3-astra` with `high`, is new (R7). The Codex reference of the first commit names no value for it.
 - The Claude reference drops the exit file and the renewal of the Monitor tool (R10). Claude Code reports the exit of a background command itself.
-- Step 0 compares the installed deep-review with the newest version that its marketplace offers. The first commit compares it with the latest release, and deep-review has no releases.
+- Step 0 compares two plugins with the newest version that the marketplace of each offers: the installed deep-review, and this skill. It leaves this skill out when the skill was loaded from a folder. The first commit compares only deep-review, with its latest release, and deep-review has no releases.
 
 ### R5: The words that other text uses stay
 
@@ -282,7 +282,7 @@ Users get the main branch. So each change of the text goes through a pull reques
 
 ### RK5: The skill text and the engine change at different times
 
-Users get the main branch of both repositories. The skill text can then name a command or a flag that the installed engine does not take. The driver reports a usage error of the engine as a possible mismatch of the two versions, not as a defect of the engine. Step 0 also compares the installed deep-review with the newest version that its marketplace offers (R4).
+Users get the main branch of both repositories. The skill text can then name a command or a flag that the installed engine does not take. The driver reports a usage error of the engine as a possible mismatch of the two versions, not as a defect of the engine. Step 0 also compares both plugins, this skill and deep-review, with the newest version that the marketplace of each offers (R4). A new version of this skill loads in the next session. The present run goes on with the text it has, unless the user wants to start again.
 
 ## Verification
 
