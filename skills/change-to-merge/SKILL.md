@@ -135,7 +135,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 
 ## 3. Review the design before the code lands
 
-For a non-trivial design, spawn a fresh read-only agent on the model for `design-review` (by default, the strongest model). Give it the proposal, the code it relies on, and the repository's principles, but not your reasoning. Ask for findings ranked by severity, each with file:line evidence and the smallest amendment. For a consequential design, spawn two such agents apart, and treat the findings both agree on first.
+For a non-trivial design, spawn a fresh read-only agent on the model for `design-review`. Give it the proposal, the code it relies on, and the repository's principles, but not your reasoning. Ask for findings ranked by severity, each with file:line evidence and the smallest amendment. For a consequential design, spawn two such agents apart, and treat the findings both agree on first.
 
 - Decide every finding: accept and amend, reject with a reason, or defer with a reason and a follow-up condition. Record each disposition, including low findings. A reviewer supplies evidence, not the decision. Ask about material design choices; get the user's approval before deferring any unresolved high or medium finding.
 - Make each accepted high or medium finding its own amendment commit, with the reason in its body. Low findings can share one commit.
