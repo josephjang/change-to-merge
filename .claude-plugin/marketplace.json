@@ -8,7 +8,6 @@
   "plugins": [
     {
       "name": "change-to-merge",
-      "description": "Carry a change in any repository from an issue or a request to merged pull requests: a design or change proposal, the implementation, a review of the pull request by deep-review with its fixes, the author's answers to its questions, and the pull requests merge-ready.",
       "source": "./"
     }
   ]
