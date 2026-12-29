@@ -165,6 +165,7 @@ All checks ran on Linux. These were not tested:
 
 - a full run in Codex: only the installation was tested;
 - steps 2 to 4 without Orca;
+- a full run with both allow rules: a short session tested them together;
 - each run on macOS and on Windows.
 
 ## License
