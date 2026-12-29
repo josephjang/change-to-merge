@@ -73,7 +73,7 @@ The repository has no program to build or to test. The checks of this change run
 
 ### R1: Each step works without Orca
 
-Where the text gives work to a worker, it also says who does that work without Orca. The driver makes a small design or implementation itself. A large one goes to one subagent, an agent that the runtime starts inside the driver's session. The subagent gets the same spec file as a worker, the file that holds its whole task. Work for which the request names another model also goes to a subagent. Without Orca, the driver runs the gates and the runs of deep-review with their fixes itself.
+Where the text gives work to a worker, it also says who does that work without Orca. The driver makes a small design or implementation itself only when its own model is the model that R7 selects for that work. Otherwise, and for a large one, the work goes to one subagent, an agent that the runtime starts inside the driver's session. The subagent gets the same spec file as a worker, the file that holds its whole task. Work for which the request names another model also goes to a subagent. Without Orca, the driver runs the gates and the runs of deep-review with their fixes itself.
 
 "Large" has the meaning that the section "Work in a separate session" gives today: the work is long, or it fills the context of the driver. The driver says in one line which way it chose and why.
 
@@ -129,7 +129,7 @@ Table 1. The kinds of work that have a model and an effort.
 
 ### R7: The order of the values is fixed
 
-A model or an effort in the request comes first, then the settings file, then the default in the reference. The defaults are the values that the references have today. The Claude reference has no value for the re-review of step 8, so that work takes the value of the design review. A value in the file also replaces the variants of its default, such as a higher effort for complex work. The values are for work that the driver gives to a worker or a subagent.
+A model or an effort in the request comes first, then the settings file, then the default in the reference. The defaults are the values that the references have today. The Claude reference has no value for the re-review of step 8, so that work takes the value of the design review. A value in the file also replaces the variants of its default, such as a higher effort for complex work. The values are for work that the driver gives to a worker or a subagent. They also decide whether the driver does small work itself (R1).
 
 The work goes on when a value cannot be used. For a name that the skill does not know, or a file that is not valid TOML, the driver says so and uses the defaults. For a model that is not available, it says so and uses the model of its own session.
 
@@ -180,7 +180,7 @@ A subagent cannot ask the user a question during its work. The spec file tells i
 
 ## Decisions
 
-The maintainer made decisions D1 to D10 on 2026-12-29. The writer of this proposal made the others.
+The maintainer made decisions D1 to D10 on 2026-12-29. On the same day, after the review of the design, the maintainer also changed D4. The writer of this proposal made the other decisions.
 
 ### D1: deep-review stays required
 
@@ -194,9 +194,11 @@ A private copy beside the public one would keep the habits of the maintainer. Ea
 
 A collection of skills would also install skills that the user did not ask for. As a part of the plugin of deep-review, this skill would reach everyone who wants only the review.
 
-### D4: Without Orca, the size of the change decides
+### D4: Without Orca, the size of the change and the model decide
 
 A subagent for each change keeps the context of the driver small, but a small change then pays for a handover and a check. A separate process, `claude -p` or `codex exec`, is closest to a worker, but it needs its own permissions. A subagent uses the permissions of the driver's session. Neither can ask the user a question during the work. A subagent returns its questions, and the driver continues it with the answers (R16). In the recorded sessions without Orca, the driver made the small changes, and a subagent made the two large ones.
+
+After the review of the design, the maintainer added a condition. The driver makes a small change itself only when its own model is the model that R7 selects for that work. Without the condition, the settings file would not apply to small work. A driver on a fast model would then do judgment and prose itself, and the skill text sends those to a stronger model.
 
 ### D5: A settings file for each user
 
@@ -270,7 +272,7 @@ No check of the new text has run yet. These checks decide whether the work is do
 3. The commands of the README run in clean home directories, for Claude Code and for Codex (R12 and R13). Until the publication, the path of a checkout stands in for the name on GitHub.
 4. New sessions name the model and the effort that they would use (R6 and R7). There are five cases: no file, one value in the file, a model in the request, an unknown name in the file, and invalid TOML.
 5. The full run (D10 and D11) covers R9 and R10. It starts at step 6, so it does not run steps 2 and 4 without Orca.
-6. New sessions say which way they would take for a change, and do no work (R1). A session without Orca gets a small change, and then a large change. A session with Orca gets a large change and a request that says not to use Orca. The expected answers are: the driver for the small change, and one subagent, not an Orca worker, for each large change. Each answer gives its reason in one line.
+6. New sessions say which way they would take for a change, and do no work (R1). Two sessions without Orca each get a small change, and then a large change. One runs on the model that R7 selects for that work, and one on another model. A session with Orca gets a large change and a request that says not to use Orca. The expected answers are: the driver for the small change on the selected model, and one subagent, not an Orca worker, in each other case. Each answer gives its reason in one line.
 
 The facts in Table 2 come from tests with a draft of the plugin and with small test plugins. The tests ran on 2026-12-29 on Linux, with Claude Code 2.1.358 and Codex 0.180.0.
 
