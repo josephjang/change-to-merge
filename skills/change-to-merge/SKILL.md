@@ -34,9 +34,9 @@ The driver can run on a fast model; send judgment and prose to a stronger model 
 | Work | Where |
 | --- | --- |
 | Steps 0, 1, 5, 6, 8, 9: commands, watching, publish, commits, CI, merge, cleanup | driver |
-| Step 2: the design and the proposal | Orca worker |
+| Step 2: the design and the proposal | Orca worker; without Orca, the driver or one subagent |
 | Step 2: the decisions and their options; step 3: design review | read-only subagent |
-| Step 4: the implementation | Orca worker |
+| Step 4: the implementation | Orca worker; without Orca, the driver or one subagent |
 | Step 7: explanations and recommendations | subagent |
 | PR description and stacked PR description | subagent |
 | Before calling an engine refusal, retry, or failure a defect: read the code path and its proposal | read-only subagent |
@@ -48,7 +48,7 @@ The driver can run on a fast model; send judgment and prose to a stronger model 
 
 ## Work in a separate session
 
-Use a separate Orca session (the `orchestration` skill) in these cases:
+When Orca is available (step 0), use a separate Orca session (the `orchestration` skill) in these cases, unless the request chooses the way without Orca:
 
 - The user asks for one ("별도 세션에서", "독립 세션에서").
 - The work is long or fills the context: an implementation, a gate, a run of deep-review with its fixes.
@@ -63,8 +63,26 @@ Use the `orchestration` skill and the worker-launch instructions in the runtime 
 - What is approved: the spend, the commands that cost money, and whether the worker pushes, publishes, or opens a PR. Say "ask before anything beyond them".
 - The language for replies to the user, and that everything written into the repository follows its rules.
 - What to report at the end: commits by subject, checks with counts, run ids, spend, and departures from the design.
+- For a subagent: return the questions that block it, with the work done so far.
 
 Send a correction or a follow-up to the same worker with `orca orchestration send --to <dispatch> --subject <s> --body-file <f>`. Do not start a new worker for it. Answer a worker's question with `orca orchestration reply`. Relay a worker's question that only the user can answer, with the background it needs.
+
+A subagent cannot ask the user during its work. When it returns its questions, ask the user, then continue the same subagent with the answers, with the tool that the runtime reference names. Send a correction, such as an amendment from step 3, to the same subagent too. When the runtime cannot continue a subagent, start one new subagent with an amended spec file, and say so.
+
+### Without Orca
+
+Take this way when Orca is not available, or when the request chooses it. Say in one line which way you chose and why.
+
+- Make a small design or implementation yourself only when your own model is the model that this skill selects for that work (Who does each step). Otherwise, and for a large one, give it to one subagent, with the same spec file as a worker. Large means what it means above: the work is long, or it fills your context.
+- Give work for which the request names another model to a subagent too.
+- Run the gates and the runs of deep-review with their fixes yourself.
+- A worker of the other runtime, such as a Codex worker in Claude Code, needs Orca. Do not start one, and say why.
+- When the user asks for a separate session, say that Orca is not available. Write the spec file and give the two commands below, then stop. Do not start a subagent in place of that session. Each command starts a new session with this skill on that file, one for each runtime. `<spec file>` is its absolute path. Keep each prompt in single quotes: inside double quotes, a shell such as bash or PowerShell reads `$change` as a variable.
+
+```sh
+claude '/change-to-merge:change-to-merge <spec file>'
+codex '$change-to-merge:change-to-merge <spec file>'
+```
 
 ## Keep going
 
@@ -79,6 +97,7 @@ Send a correction or a follow-up to the same worker with `orca orchestration sen
 - Look for shell wrappers that break commands, such as a `git` alias or a `cd` hook. Use `command git` and absolute paths when any shows up.
 - Keep a decision log, worker specs and working files in `.audit/`, which you add to `.git/info/exclude`. Never commit them.
 - Before a run of deep-review on another repository, compare the selected installed engine or plugin with the latest release. When it is older, say so and offer to update it.
+- Find out once whether Orca is available: the session has the `orchestration` skill, and the Orca executable of that skill reports that Orca runs. A request can choose the way without Orca also when Orca is available.
 
 ## 1. Frame
 
@@ -106,8 +125,8 @@ For a non-trivial design, spawn a fresh read-only agent on the strongest model. 
 
 ## 4. Implement
 
-- When the change is large, give it to one worker in a separate session, or to one fresh agent in the worktree. Give it the proposal as its spec, a suggested commit series, the repository's commit rules, and an order to report every departure from the design. Never put two writers in one worktree.
-- Send that worker mid-course corrections, such as amendments from step 3, rather than restarting it.
+- When the change is large, give it to one worker in a separate session, or to one fresh agent in the worktree. Without Orca, "Work in a separate session" says who makes it. Give it the proposal as its spec, a suggested commit series, the repository's commit rules, and an order to report every departure from the design. Never put two writers in one worktree.
+- Send that worker or subagent mid-course corrections, such as amendments from step 3, rather than restarting it. For a runtime that cannot continue a subagent, see "Work in a separate session".
 - Review the diff yourself. Then re-run the repository's full checks at the head and keep the counts.
 - Explain each departure from the design to the user in detail, and ask the user about each one that changes behavior.
 - Fill any verification section the proposal has. Cite commits by subject, not hash, when the repository merges by rebase or squash.

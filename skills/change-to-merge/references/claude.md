@@ -6,15 +6,16 @@ Read this reference when the driver is Claude Code. It supplements the shared st
 
 | Work | Tool | Model / effort |
 | --- | --- | --- |
-| Step 2 design and proposal | Orca Claude worker | `fable` / `high` (complex code design), or `opus` / `xhigh` (general or document-focused design); reserve `fable` / `max` for explicit highest-risk designs |
+| Step 2 design and proposal | Orca Claude worker; without Orca, the driver or an Agent | `fable` / `high` (complex code design), or `opus` / `xhigh` (general or document-focused design); reserve `fable` / `max` for explicit highest-risk designs |
 | Step 2 decisions, step 3 design review | read-only Agent | `opus` / `xhigh` (or `opus` / `max` or `fable` / `high` for high-risk designs) |
-| Step 4 implementation | Orca Claude worker | `opus` / `xhigh` |
+| Step 4 implementation | Orca Claude worker; without Orca, the driver or an Agent | `opus` / `xhigh` |
 | Step 7 questions, PR descriptions | Agent | `opus` / `high` (`xhigh` for complex review questions) |
 | Engine refusal/failure diagnosis | read-only Agent | `opus` / `high` (`xhigh` for complex code-path tracing) |
 | Gate judgment sheet | two independent read-only Agents | `opus` / `xhigh` |
 
 Use the Agent tool's `model` and `effort` fields; keep reviewers read-only.
 Use AskUserQuestion for decisions, one self-contained question per item.
+Continue an Agent with SendMessage, by its ID or name, to give it answers and corrections.
 The user's explicit model and effort override these defaults.
 
 For an Orca worker, load the `orchestration` skill and use its version-matched guide and selected executable. The usual launch, with `ORCA` replaced by that executable, is:
