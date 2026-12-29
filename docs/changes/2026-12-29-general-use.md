@@ -73,7 +73,7 @@ The repository has no program to build or to test. The checks of this change run
 
 ### R1: Each step works without Orca
 
-Where the text gives work to a worker, it also says who does that work without Orca. The driver makes a small design or implementation itself only when its own model is the model that R7 selects for that work. Otherwise, and for a large one, the work goes to one subagent, an agent that the runtime starts inside the driver's session. The subagent gets the same spec file as a worker, the file that holds its whole task. Work for which the request names another model also goes to a subagent. Without Orca, the driver runs the gates and the runs of deep-review with their fixes itself.
+Where the text gives work to a worker, it also says who does that work without Orca. The driver makes a small design or implementation itself only when its own model is the model that R7 selects for that work. A family name such as `opus` matches any model of that family, and a full version that the request names matches only that version. Otherwise, and for a large one, the work goes to one subagent, an agent that the runtime starts inside the driver's session. The subagent gets the same spec file as a worker, the file that holds its whole task. Work for which the request names another model also goes to a subagent. Without Orca, the driver runs the gates and the runs of deep-review with their fixes itself.
 
 "Large" has the meaning that the section "Work in a separate session" gives today: the work is long, or it fills the context of the driver. The driver says in one line which way it chose and why.
 
