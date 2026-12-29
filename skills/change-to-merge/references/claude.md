@@ -30,8 +30,7 @@ If the user requests a Codex worker, use that worker's runtime reference for its
 
 ## Environment and deep-review
 
-- On Linux, if the Orca chat has an inaccessible keyring, run `gh auth status` and other authorized gh calls or tools using gh with `XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus`. Use the runtime's permitted execution environment; request authorization only if needed and available. Do not assume a new login is necessary before checking.
-- For a new Claude review, use `--runtime claude`. Resolve the installed engine with `ls -td ~/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs | head -1` or the engine path named by the installed Claude deep-review skill. In the deep-review repository use the PR's `dist/claude/engine/main.mjs`. Respect an existing run's original engine and runtime.
+- For a new Claude review, use `--runtime claude`. Resolve the installed engine with `ls -td ~/.claude/plugins/cache/deep-review/deep-review/*/engine/main.mjs | head -1` or the engine path named by the installed Claude deep-review skill. Respect an existing run's original engine and runtime.
 - Report the engine's scope, budget, and actual spend; obtain any needed approval under the shared workflow.
 
 ## Long-running commands
