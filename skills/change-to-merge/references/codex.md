@@ -6,7 +6,7 @@ Read this reference when the driver is Codex. It supplements the shared steps in
 
 Use the strongest appropriate Codex model available for judgment tasks, and a fast model for driver commands. Prefer `gpt-6.3-astra` for design, independent review, and implementation when available: use `medium` to start for routine implementation, explanations, and PR descriptions (stepping up to `high` for multi-file or complex implementation), and `xhigh` by default for design, consequential review, and gate judgments (stepping up to `max` for hard multi-file PRs or complex architecture, or `gpt-6.2-astra` at `xhigh` when optimizing cost on complex PRs). Do not use `persistent` by default for routine design or implementation; reserve it for explicit multi-hour autonomous verification loops or large migrations. Because `gpt-6.3-astra` has an observed minor regression in overriding warnings or exceeding requested scope, do not skip post-implementation diff review (step 4) or independent review (steps 3 and 8). Use `gpt-6.2-sol` (`medium` to `high`; avoid `max`) or the configured driver for routine commands. The user's named runtime, model and effort override these defaults.
 
-The column Name gives the name of the work in the settings file (SKILL.md). The paragraph above gives the variants of each default.
+The column Name gives the name of the work in the settings file (SKILL.md). The paragraph above gives the variants of each default, where it has any; `diagnosis` has none.
 
 | Name | Work | Model / effort |
 | --- | --- | --- |
