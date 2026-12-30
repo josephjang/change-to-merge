@@ -33,7 +33,7 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 
 ## Risks
 
-- The line `Deep-review: run <id>, ...` is lost where a rule forbids it, and with it the link from a commit to its finding. The engine keeps the hash that it gave each commit, and does not read the line again. The published review still describes the findings.
+- The line `Deep-review: run <id>, ...` is lost where a rule forbids it, and with it the link from a commit to its finding. The engine does not read the line again. It keeps the hash that it gave each commit. A rewrite changes the hash of that commit and of each later commit, so these recorded hashes are not on the branch. The published review still describes the findings.
 
 ## Verification
 
