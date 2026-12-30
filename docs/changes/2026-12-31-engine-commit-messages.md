@@ -1,0 +1,40 @@
+# Change Proposal: Correct the commit messages of deep-review before the push
+
+## Problem
+
+In step 8, the driver, the session that runs the skill, turns the fixes of deep-review into commits with `deep-review commit`. The engine, the program of deep-review, writes the messages of these commits. Such a message can break a rule of the repository. Step 8 does not say clearly what the driver does then ([change-to-merge#5](https://github.com/josephjang/change-to-merge/issues/5)).
+
+- Step 8 says: "Note what the engine wrote and you left as is." This reads as if the driver can leave a message that breaks a rule. The start of the skill says that the rules of the repository win.
+- The check of the commits comes after the numbered steps, and these steps contain the push. A driver that follows the order finds the problem after the push. A correction then needs a force push, and the skill allows that only when the user asks.
+
+This is not a rare case. The engine ends each message with a line `Deep-review: run <id>, ...`, and has no option to leave it out. In the review of [change-to-merge#4](https://github.com/josephjang/change-to-merge/pull/4), it made 34 commits. Each one broke two rules of this repository: no tool signature, and a body of 72 columns.
+
+## Goals
+
+- The commits that step 8 pushes follow the written rules of the repository for commit messages.
+- The correction of a message needs no force push.
+
+## Non-Goals
+
+- A change of the force push rules. The push after a rebase onto a moved base is [change-to-merge#1](https://github.com/josephjang/change-to-merge/issues/1).
+- An option of the engine that leaves out its last line. That belongs to deep-review, and the check stays necessary for the other rules.
+
+## Requirements
+
+- R1: In both flows of step 8, the pull request's own branch and the stacked pull request, the check and the correction of the messages come before the push.
+- R2: The driver rewrites each message that breaks a written rule of the repository. The messages of the engine are no exception.
+- R3: The driver does not rewrite a message that breaks no written rule. It notes what it left as is.
+- R4: After a rewrite, the driver checks that each commit still has the tree, the recorded content of the files, that it had before.
+
+## Decisions
+
+- **D1: The driver corrects the messages, and does not only report them.** The alternative is to make the messages of the engine an exception to the rules of the repository. The skill says that these rules come first, so an exception would contradict it. Revisit this when the engine can follow the rules of a repository itself.
+- **D2: The first numbered step of each flow orders the correction, directly after `deep-review commit`.** The rule itself stays in one place, below the two flows. The alternative is to do it directly before the push. But a gate or a second review can need an earlier push, and the rebase and the checks would then run on commits that change again. The rule says "before each push", so it also covers a commit that the driver adds later.
+
+## Risks
+
+- The line `Deep-review: run <id>, ...` is lost where a rule forbids it, and with it the link from a commit to its finding. The engine keeps the hash that it gave each commit, and does not read the line again. The published review still describes the findings.
+
+## Verification
+
+A fresh agent gets the new step 8 and a sample repository with a local remote. The rules of the sample forbid a tool signature and set a body width of 72 columns. The commits that are not pushed include messages that break these rules and one that does not. The agent runs both flows. The check fails when a pushed message breaks a rule, when the message that breaks no rule changed, when a tree changed, or when a force push occurred.
