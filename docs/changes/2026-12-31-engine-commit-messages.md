@@ -21,7 +21,7 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 
 ## Requirements
 
-- R1: In both flows of step 8, the pull request's own branch and the stacked pull request, the check and the correction of the messages come before the push.
+- R1: In both flows of step 8, the check and the correction of the messages come before the push. The flows are the pull request's own branch and the stacked pull request.
 - R2: The driver rewrites each message that breaks a written rule of the repository. The messages of the engine are no exception.
 - R3: The driver does not rewrite a message that breaks no written rule. It notes what it left as is.
 - R4: After a rewrite, the driver checks that each commit still has the tree, the recorded content of the files, that it had before.
@@ -29,7 +29,7 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 ## Decisions
 
 - **D1: The driver corrects the messages, and does not only report them.** The alternative is to make the messages of the engine an exception to the rules of the repository. The skill says that these rules come first, so an exception would contradict it. Revisit this when the engine can follow the rules of a repository itself.
-- **D2: The first numbered step of each flow orders the correction, directly after `deep-review commit`.** The rule itself stays in one place, below the two flows. The alternative is to do it directly before the push. But a gate or a second review can need an earlier push, and the rebase and the checks would then run on commits that change again. The rule says "before each push", so it also covers a commit that the driver adds later.
+- **D2: The first numbered step of each flow orders the correction, directly after `deep-review commit`.** The rule itself stays in one place, below the two flows. The alternative is to do it directly before the push. But a gate or a second review can need an earlier push. The rebase and the checks would then run on commits that change again. The rule says "before each push", so it also covers a commit that the driver adds later.
 
 ## Risks
 
@@ -37,9 +37,9 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 
 ## Verification
 
-A fresh agent gets the new step 8 and a sample repository with a local remote. The rules of the sample forbid a tool signature and set a body width of 72 columns. The commits that are not pushed include messages that break these rules and one that does not. The agent runs both flows. The check fails when a pushed message breaks a rule, when the message that breaks no rule changed, when a tree changed, or when a force push occurred.
+A fresh agent gets the new step 8 and a sample repository with a local remote. The rules of the sample forbid a tool signature and set a body width of 72 columns. The commits that are not pushed include messages that break these rules and one that does not. The agent runs both flows. The check fails when a pushed message breaks a rule, or when the message that breaks no rule changed. It also fails when a tree changed or a force push occurred.
 
-Result on 2026-12-31, with Opus agents in Claude Code on Linux and the text of the commit "fix(skill): Correct engine commit messages before the push": the check passed in both flows. A small program stood in for the engine. It made three commits: two with a `Deep-review:` line, one of these also with a body line over 72 columns, and one that breaks no rule.
+Result on 2026-12-31, with Opus agents in Claude Code on Linux: the check passed in both flows. The agents had the text of the commit "fix(skill): Correct engine commit messages before the push". A small program stood in for the engine. It made three commits. Two had a `Deep-review:` line, and one of these also had a body line over 72 columns. The third broke no rule.
 
 - In both flows, the agent rewrote the two messages before its only push and kept the third message. The tree of each pushed commit equals the tree that the stand-in made. The log of the remote shows no force push.
 - For comparison, a third agent ran the first flow with the old text. It also corrected the messages before the push. It reported that step 8 does not say to correct them, and that it inferred this from the rule that the repository comes first. So the check shows that the new text works, but not that the old text always fails.
