@@ -17,7 +17,7 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 ## Non-Goals
 
 - A change of the force push rules. The push after a rebase onto a moved base is [change-to-merge#1](https://github.com/josephjang/change-to-merge/issues/1).
-- An option of the engine that leaves out its last line. That belongs to deep-review, and the check stays necessary for the other rules.
+- An option of the engine that leaves out its last line. That belongs to deep-review ([deep-review#192](https://github.com/josephjang/deep-review/issues/192)), and the check stays necessary for the other rules.
 
 ## Requirements
 
@@ -28,7 +28,7 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 
 ## Decisions
 
-- **D1: The driver corrects the messages, and does not only report them.** The alternative is to make the messages of the engine an exception to the rules of the repository. The skill says that these rules come first, so an exception would contradict it. Revisit this when the engine can follow the rules of a repository itself.
+- **D1: The driver corrects the messages, and does not only report them.** The alternative is to make the messages of the engine an exception to the rules of the repository. The skill says that these rules come first, so an exception would contradict it. Revisit this when the engine can follow the rules of a repository itself. The open issues are [deep-review#192](https://github.com/josephjang/deep-review/issues/192) for its last line and [deep-review#163](https://github.com/josephjang/deep-review/issues/163) for the body width.
 - **D2: The first numbered step of each flow orders the correction, directly after `deep-review commit`.** The rule itself stays in one place, below the two flows. The alternative is to do it directly before the push. But a gate or a second review can need an earlier push. The rebase and the checks would then run on commits that change again. The rule says "before each push", so it also covers a commit that the driver adds later.
 
 ## Risks
