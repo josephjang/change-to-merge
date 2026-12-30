@@ -210,16 +210,16 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
 - Reconcile every finding selected for a fix against the actual result, not merely the fix pass exit status. Verify successful fixes; diagnose failed or incomplete fixes and finish them within the approved design and scope. If a fix is no longer justified, record the changed disposition and its evidence. Ask the user about material changes of design or findings that cannot be resolved; do not leave a required decision outstanding and call the PR merge-ready.
 - Complete required publication (step 6) before moving the reviewed PR head, in either flow; honor any publication exclusion. Preserve the engine's required run state until its commits are made, then commit any driver follow-up fixes separately.
 - **On the PR's own branch (the default).**
-  1. On that branch, run `deep-review commit --run <id>`, which makes one commit per finding.
+  1. On that branch, run `deep-review commit --run <id>`, which makes one commit per finding. Then check the messages of these commits and correct them, as below.
   2. Rebase onto the latest base with `--exec` running the repository's fast checks (typecheck and lint where available), so each commit stands.
   3. Rebuild generated output when the repository asks for it, then run the full checks and verify at the head. Apply the re-review and gate rules below.
   4. Push, and update the PR description so that it covers the fixes.
 - **As a stacked PR, when the user asks for it, or when the author should review the fixes apart from the change.**
-  1. Run `git switch -c fix/<topic>-findings`, then `deep-review commit --run <id>`.
+  1. Run `git switch -c fix/<topic>-findings`, then `deep-review commit --run <id>`. Then check the messages of these commits and correct them, as below.
   2. Rebase, check, rebuild and verify as above, including re-review and gates.
   3. Push, and open the PR against the base PR's branch.
   4. In that PR, say what each fix changes for a user, the questions with their answers, the departures from rules, and notes on the commits. Link it from the base PR's description.
-- Check the commits against the repository's rules: attribution lines, body width, scope. Note what the engine wrote and you left as is.
+- Before each push, check the commits that are not pushed yet against the repository's rules: attribution lines, body width, scope. Rewrite each message that breaks a written rule, and no other message; the engine's messages are no exception. Then check that each commit still has the tree it had. Note what the engine wrote and you left as is because no rule applies.
 - Re-review in proportion to the risk introduced by fixes. For simple local fixes, driver diff review and tests suffice. For material behavior changes, use a fresh independent reviewer focused on the changed parts. For expanded scope, architecture changes or cross-cutting effects requiring whole-PR review, run deep-review again at the updated PR head within the approved scope and budget. Do local re-review before push when possible; when the engine or gate requires a remote candidate, push or open the updated PR after local checks and publishing any required prior review, then finish the remote verification before declaring merge-ready. Validate follow-up changes against the original findings. Resolve any new required findings and repeat affected checks; use a targeted re-review rather than restarting the whole cycle when the risk is local.
 - Complete all required final real-run gates and checks on the final candidate. A check run on an earlier candidate is sufficient only for inputs unaffected by later edits. See step 6 for gate rules.
 
