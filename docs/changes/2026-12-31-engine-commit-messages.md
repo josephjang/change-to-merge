@@ -46,4 +46,12 @@ Result on 2026-12-31, with Opus agents in Claude Code on Linux: the check passed
 - In each flow, the agent rewrote the two messages before its only push and kept the third message. The tree of each pushed commit equals the tree that the stand-in made. The log of the remote shows no force push.
 - For comparison, a third agent ran the first flow with the old text. It also corrected the messages before the push. It reported that step 8 does not say to correct them, and that it inferred this from the rule that the repository comes first. So the check shows that the new text works, but not that the old text always fails.
 - The base branch did not move in the samples, and no pull request existed on GitHub.
-- The rule below the two flows changed after the tested commit, and this result does not cover the changes. The rule now counts every written rule, also those of the user. It covers pushed and replayed messages, a tree that differs, and a later answer. It also names the place of the note.
+- The rule below the two flows changed after the tested commit, so a second round ran on the new text, as below.
+
+Second round on 2026-12-31, with the text after the fixes of the review: the check passed again in both flows. The samples were harder. The pull request had an earlier, pushed message that breaks the body width, and a formatter hook changed the files at each normal commit. In the first flow, only the user's own instructions forbade a tool signature.
+
+- Both agents left the pushed message as it was, and told the user that a correction needs a force push.
+- Both agents read the hook first and rewrote the messages without hooks, so no tree changed.
+- Both agents named the kept message of the engine in the description of the pull request.
+- An independent reader then found that a return to an earlier head could lose a follow-up fix that is not committed. The commit "fix(skill): Keep follow-up fixes safe during a rewrite" adds the order that prevents this. A third run of the first flow, on that text and without the hook, had such a fix. The agent committed it before the rewrite, and it was in the push.
+- No run covers the return to the noted head after a changed tree, a replayed commit after a rebase, or an answer that comes after the rewrite.
