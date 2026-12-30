@@ -23,8 +23,8 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 
 - R1: In both flows of step 8, the check and the correction of the messages come before the push. The flows are the pull request's own branch and the stacked pull request.
 - R2: The driver rewrites each message that breaks a written rule for commit messages, of the repository or of the user's own instructions. This applies only to commits that were added on top of the reviewed head of the pull request and are not pushed yet. The messages of the engine are no exception.
-- R3: The driver does not rewrite a message that breaks no written rule. In the description of the pull request, it notes what it left as is.
-- R4: After a rewrite, the driver checks that each commit still has the tree, the recorded content of the files, that it had before. When a tree differs, the driver restores the commits and rewrites the messages again without the repository's hooks.
+- R3: The driver does not rewrite a message that breaks no written rule. In the description of the pull request that holds the commits, it notes which messages of the engine it left as is.
+- R4: After a rewrite, the driver checks that each commit still has the tree, the recorded content of the files, that it had before. When a tree differs, the driver returns to the head from before the rewrite, and rewrites the messages again without the repository's hooks. It commits its own follow-up fixes before the rewrite, so that the return loses no work.
 - R5: The check covers the messages of all commits of the pull request, also when nothing is left to push. The driver does not rewrite a message that is already pushed, because its correction needs a force push. It also does not rewrite the message of an earlier commit of the pull request that a rebase replayed. When such a message breaks a written rule, the driver tells the user.
 
 ## Decisions
