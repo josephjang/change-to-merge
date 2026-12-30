@@ -37,10 +37,10 @@ This is not a rare case. The engine ends each message with a line `Deep-review: 
 
 ## Verification
 
-A fresh agent gets the new step 8 and a sample repository with a local remote. The rules of the sample forbid a tool signature and set a body width of 72 columns. The commits that are not pushed include messages that break these rules and one that does not. The agent runs both flows. The check fails when a pushed message breaks a rule, or when the message that breaks no rule changed. It also fails when a tree changed or a force push occurred.
+For each of the two flows, a fresh agent gets the new step 8 and a sample repository with a local remote. The rules of the sample forbid a tool signature and set a body width of 72 columns. The commits that are not pushed include messages that break these rules and one that does not. The check fails when a pushed message breaks a rule, or when the message that breaks no rule changed. It also fails when a tree changed or a force push occurred.
 
 Result on 2026-12-31, with Opus agents in Claude Code on Linux: the check passed in both flows. The agents had the text of the commit "fix(skill): Correct engine commit messages before the push". A small program stood in for the engine. It made three commits. Two had a `Deep-review:` line, and one of these also had a body line over 72 columns. The third broke no rule.
 
-- In both flows, the agent rewrote the two messages before its only push and kept the third message. The tree of each pushed commit equals the tree that the stand-in made. The log of the remote shows no force push.
+- In each flow, the agent rewrote the two messages before its only push and kept the third message. The tree of each pushed commit equals the tree that the stand-in made. The log of the remote shows no force push.
 - For comparison, a third agent ran the first flow with the old text. It also corrected the messages before the push. It reported that step 8 does not say to correct them, and that it inferred this from the rule that the repository comes first. So the check shows that the new text works, but not that the old text always fails.
 - The base branch did not move in the samples, and no pull request existed on GitHub.
