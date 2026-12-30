@@ -7,7 +7,7 @@ In step 8, the driver, the session that runs the skill, turns the fixes of deep-
 - Step 8 says: "Note what the engine wrote and you left as is." This reads as if the driver can leave a message that breaks a rule. The start of the skill says that the rules of the repository win.
 - The check of the commits comes after the numbered steps, and these steps contain the push. A driver that follows the order finds the problem after the push. A correction then needs a force push, and the skill allows that only when the user asks.
 
-This is not a rare case. The engine ends each message with a line `Deep-review: run <id>, ...`, and has no option to leave it out. In the review of [change-to-merge#4](https://github.com/josephjang/change-to-merge/pull/4), it made 34 commits. Each one broke two rules of this repository: no tool signature, and a body of 72 columns.
+This is not a rare case. The engine ends each message with a line `Deep-review: run <id>, ...`, and has no option to leave it out. In the review of [change-to-merge#4](https://github.com/josephjang/change-to-merge/pull/4), it made 34 commits. Each one broke two written rules. The maintainer's own instructions forbid a tool signature, and this repository sets a body width of 72 columns.
 
 ## Goals
 
