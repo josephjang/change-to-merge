@@ -30,7 +30,7 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
 - R1: In step 8, the driver may force-push without a question when all of these are true:
   - the branch is the head branch of a pull request that this workflow opened, in this session or in an earlier one: the pull request of step 5 or the stacked pull request of step 8;
   - the rebase of step 8 onto the latest base gave commits that were already pushed new hashes;
-  - the rebase kept each pushed commit and its message, and the driver did not squash, drop or reword one. A resolved conflict is permitted, and so is a commit that Git leaves out because the base already holds its change;
+  - the rebase kept each pushed commit and its message, and the driver did not squash, drop or reword one. A change is permitted where a conflict or a failed check on the new base needs it. So is a commit that Git leaves out because the base already holds its change;
   - the pushed commits that are not in the base contain no merge commit, because a rebase drops a merge commit without a message. `git log --merges <base>..<noted commit>` shows none.
 - R2: Before the rebase, the driver notes the commit that the branch has on the remote, in the decision log.
   - It checks that its local branch contains that commit. When it does not, somebody else pushed, and R4 applies. One case is different: the remote is ahead only by the driver's own merge of the stacked pull request. Then the driver first fast-forwards its local branch.
