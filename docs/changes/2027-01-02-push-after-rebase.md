@@ -31,7 +31,10 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
   - the branch is the head branch of a pull request that this workflow opened, in this session or in an earlier one: the pull request of step 5 or the stacked pull request of step 8;
   - the rebase of step 8 onto the latest base gave commits that were already pushed new hashes;
   - the rebase kept each pushed commit and its message, and the driver did not squash, drop or reword one. A resolved conflict is permitted, and so is a commit that Git leaves out because the base already holds its change.
-- R2: Before the rebase, the driver notes the commit that the branch has on the remote, and checks that its local branch contains that commit. When it does not, somebody else pushed, and R4 applies.
+- R2: Before the rebase, the driver notes the commit that the branch has on the remote, in the decision log.
+  - It checks that its local branch contains that commit. When it does not, somebody else pushed, and R4 applies. One case is different: the remote is ahead only by the driver's own merge of the stacked pull request. Then the driver first fast-forwards its local branch.
+  - A second rebase before the push keeps the first note, because the local branch does not contain the old commits any more.
+  - A later session takes the note from the decision log. When the branch was rebased and the log has no note, the driver asks.
 - R3: The command names the branch and the noted commit: `git push --force-with-lease=<branch>:<noted commit> <remote> <branch>`. Git then replaces the branch only when the remote still has the noted commit. When the rebase changed no pushed commit, the driver uses a plain push.
 - R4: When the remote refuses this push, or when R2 finds a commit of somebody else, the driver does not push again with another value or option. It reads the cause, tells the user and asks.
 - R5: Each other force push still needs the user's word. This includes the branch of a pull request that this workflow did not open. There, step 8 says that a moved base leads to a question before the push.
