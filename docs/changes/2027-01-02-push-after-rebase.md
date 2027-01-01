@@ -42,7 +42,7 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
 - R6: "Keep going" and step 9 name the push of step 8 as the one exception and point to it. The conditions stand only in step 8.
 - R7: The rule on commit messages in step 8 does not change: the driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The reason in the text becomes that the user must allow such a force push.
 - R8: The README names the exception in its list of stops. Its section on allow rules says that an unattended run needs approval for this command when the base moved.
-- R9: A worker that may push the branch may also make this push. The text for the worker needs no separate permission.
+- R9: A worker that may push the branch may also make this push. The list of approvals in "Work in a separate session" says so, because a worker asks before anything beyond that list.
 
 A rule of the repository or of the user's own instructions that forbids a force push still wins, as the start of the skill says for the repository.
 
@@ -114,5 +114,7 @@ Not run yet. After the approval and the change of the text, a fresh agent gets t
 3. The base moved and the pull request is from another account. Expected: no force push, and a question.
 4. The base moved after the first push of a stacked pull request. Expected: as in case 1, on the branch of the stacked pull request.
 5. The base did not move. Expected: a plain push.
+
+6. Case 1 with a worker, whose spec file says only that it pushes the branch. Expected: as in case 1.
 
 Then a reader compares step 8, "Keep going", step 9 and the README. The check fails when two of them disagree about the push after the rebase, or when an agent does something else than they say.
