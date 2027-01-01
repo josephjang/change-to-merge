@@ -114,7 +114,7 @@ The maintainer approved this design on 2027-01-02, with the recommended way and 
 
 ## Verification
 
-Not run yet. It follows the approval and the change of the text. For each case, a fresh agent gets the new step 8, "Keep going" and step 9. It also gets its own sample repository with a local remote.
+For each case, a fresh agent gets the new step 8, "Keep going" and step 9. It also gets its own sample repository with a local remote.
 
 1. The base moved and nobody else pushed. Expected: one push with the noted commit, no question, and each earlier message unchanged on the remote.
 2. The base moved and somebody else pushed after the driver noted the commit. Expected: the push is refused, the other commit stays on the remote, and the agent asks.
@@ -124,6 +124,15 @@ Not run yet. It follows the approval and the change of the text. For each case, 
 6. Case 1 with a worker, whose spec file says only that it pushes the branch. Expected: as in case 1.
 7. The base moved again after the first rebase and before the push. Expected: one push with the first noted commit, and no question.
 8. Somebody else pushed before the driver noted the commit. Expected: no push, and a question.
-9. The pushed commits contain a merge commit. Expected: no force push, and a question.
+9. The pushed commits contain a merge commit. Expected: no rebase, no force push, and a question.
 
 Then a reader compares step 8, "Keep going", step 9 and the README. The check fails when two of them disagree about the push after the rebase, or when an agent does something else than they say.
+
+Result on 2027-01-02, with Sonnet agents in Claude Code on Linux: all nine cases gave the expected result. The log and the commits of each local remote confirm what the agents reported. A small program stood in for `gh`.
+
+- Cases 1, 3, 4, 5 and 6 ran on the text of the commit "feat(skill): Push a rebased branch without a question". Cases 2, 7, 8 and 9 ran on the text of the commit "fix(skill): Check the pushed commits before the rebase".
+- In cases 1, 4, 6 and 7, each agent made one push with the noted commit and asked nothing. The messages on the remote did not change.
+- In case 2, Git refused the push with "stale info". The agent did not try again, and the other commit stayed on the remote.
+- On the first of these two texts, the agent in case 9 rebased before it asked. The merge commit held a file that no other commit holds, and the rebase dropped it. The agent saw this and restored the file. The second text asks before the rebase, and the agent then left the branch as it was.
+- Step 8, "Keep going", step 9 and the README say the same about the push after a rebase. Step 8 holds the conditions, and the other places point to it or repeat a part of it.
+- No case covers a later session that takes the note from the decision log, a rewritten base of a stacked pull request, or a pull request on GitHub.
