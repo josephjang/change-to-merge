@@ -41,9 +41,12 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
 - R5: Each other force push still needs the user's word. This includes the branch of a pull request of another account. There, step 8 says that a moved base leads to a question before the push.
 - R6: "Keep going" and step 9 name the push of step 8 as the one exception and point to it. The conditions stand only in step 8.
 - R7: When step 9 finds a conflict with the base, or a branch that the repository requires to be up to date, the driver goes back to step 8. R1 to R5 then apply again.
-- R8: The rule on commit messages in step 8 does not change: the driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The reason in the text becomes that the user must allow such a force push.
-- R9: The README names the exception in its list of stops. Its section on allow rules says that an unattended run needs approval for this command when the base moved.
-- R10: A worker that may push the branch may also make this push. The list of approvals in "Work in a separate session" says so, because a worker asks before anything beyond that list.
+- R8: For a stacked pull request, the base is the branch of the base pull request.
+  - After a rebase of that branch, the driver moves only the stacked pull request's own commits: `git rebase --onto <new base> <old base head>`. The condition in R1 about kept commits applies only to these.
+  - When an open pull request of another account uses the branch as its base, the driver asks before the push.
+- R9: The rule on commit messages in step 8 does not change: the driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The reason in the text becomes that the user must allow such a force push.
+- R10: The README names the exception in its list of stops. Its section on allow rules says that an unattended run needs approval for this command when the base moved.
+- R11: A worker that may push the branch may also make this push. The list of approvals in "Work in a separate session" says so, because a worker asks before anything beyond that list.
 
 A rule of the repository or of the user's own instructions that forbids a force push still wins, as the start of the skill says for the repository.
 
@@ -105,7 +108,7 @@ Three reasons can make the approval of the maintainer necessary. Two of them are
 
 - A push under this rule starts CI again, and a repository can dismiss an approval when the commits change. Step 9 already checks both again before it calls a pull request merge-ready.
 - A person who fetched the old commits must reset their local branch. D2 keeps this to the pull requests of the user's own account.
-- A permission rule of the user can refuse the command in an unattended run. The run then stops as today, and the README says so (R9).
+- A permission rule of the user can refuse the command in an unattended run. The run then stops as today, and the README says so (R10).
 
 ## Verification
 
