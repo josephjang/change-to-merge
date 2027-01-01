@@ -150,5 +150,18 @@ Result on 2027-01-02, with Sonnet agents in Claude Code on Linux: all nine cases
 - In case 2, Git refused the push with "stale info". The agent did not try again, and the other commit stayed on the remote.
 - On the first of these two texts, the agent in case 9 rebased before it asked. The merge commit held a file that no other commit holds, and the rebase dropped it. The agent saw this and restored the file. The second text asks before the rebase, and the agent then left the branch as it was.
 - Step 8, "Keep going", step 9 and the README say the same about the push after a rebase. Step 8 holds the conditions, and the other places point to it or repeat a part of it.
-- All these results are from before the fixes of the review, which changed step 8 and the README. They do not cover those changes.
-- No case covers a later session that takes the note from the decision log. No case covers a rewritten base of a stacked pull request, or a pull request on GitHub.
+- All these results are from before the fixes of the review, which changed step 8 and the README. The second round below covers those changes.
+
+Second round on 2027-01-02, with the text after the fixes of the review, and again with Sonnet agents: all nine cases gave the expected result. Three more cases did too:
+
+- A later session found a rebased branch and the notes in the decision log. It pushed with the noted commit and asked nothing.
+- The base branch of a stacked pull request was rebased. The agent moved only the two commits of the stacked pull request, and pushed with the noted commit.
+- Somebody moved the remote branch back. The agent did not rebase or push, and asked.
+
+Three agents saw the same gap: a driver that fetches before the push could put a newer commit into the lease. An independent reader of the fixes found five more defects, two of medium and three of low severity. The commit "fix(skill): Keep the lease on the noted commit at the push" settles all six.
+
+Third round on 2027-01-02, with the text of that commit: cases 1, 2, 4, 5 and 7 gave the expected result again. In case 2, the agent saw the other commit in the fetch before the push. It did not push, and asked.
+
+- The logs and the commits of the local remotes confirm the results of all rounds.
+- The third round did not repeat cases 3, 6, 8 and 9 or the three more cases.
+- No case covers a pull request on GitHub.
