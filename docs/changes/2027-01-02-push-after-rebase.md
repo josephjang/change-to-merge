@@ -29,23 +29,33 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
   - the branch is the head branch of a pull request whose author is the account that `gh` uses. `gh pr view --json author` and `gh api user` show both;
   - the rebase of step 8 onto the latest base gave commits that were already pushed new hashes;
   - the rebase kept each pushed commit and its message, and the driver did not squash, drop or reword one. A change is permitted where a conflict or a failed check on the new base needs it. So is a commit that Git leaves out because the base already holds its change, or that becomes empty for that reason;
-  - the pushed commits that are not in the base contain no merge commit, because a rebase drops a merge commit without a message. `git log --merges <base>..<noted commit>` shows none. The driver checks this before the rebase, and asks there, so that no change is lost.
-- R2: Before the rebase, the driver notes the commit that the branch has on the remote, in the decision log.
-  - Before it writes the note, it checks that its local branch contains that commit. Otherwise a later session can take the commit of somebody else for its own. When it does not, somebody else pushed, and R4 applies. One case is different: the remote is ahead only by the driver's own merge of the stacked pull request. Then the driver first fast-forwards its local branch.
-  - A second rebase before the push keeps the first note, because the local branch does not contain the old commits any more.
-  - A later session takes the note from the decision log. When the branch was rebased and the log has no note, the driver asks.
-- R3: The command names the branch and the noted commit: `git push --force-with-lease=<branch>:<noted commit> <remote> <branch>`. This option is the lease: Git replaces the branch only when the remote still has the noted commit. When the rebase changed no pushed commit, the driver uses a plain push.
-- R4: The remote can refuse this push, or R2 can find a commit of somebody else. In both cases, the driver does not push again with another value or option. It reads the cause, tells the user and asks.
+  - the pushed commits that are not in the base contain no merge commit, because a rebase drops a merge commit without a message. `git log --merges <base>..<noted commit>` shows none. The base branch can also be rewritten, for example by a rebase of the base pull request's branch. The range then starts at the old base head, which R8 defines: `git log --merges <old base head>..<noted commit>`. The driver checks this before the rebase, and asks there, so that no change is lost. That one question covers the rebase and the push. When the user allows both, the rebase may drop the merge commit, and the merge commit does not stop the push.
+- R2: The driver keeps two notes in the decision log. The noted commit is the commit that the branch has on the remote before the rebase. The base commit is the commit of the base that the branch stands on.
+  - Before the driver writes the noted commit, it checks that its local branch contains that commit. Otherwise a later session can take the commit of somebody else for its own. When the check fails, the remote has a commit that the local branch lacks. Somebody else pushed, or the local branch was rewritten after the push. The driver tells the user which commits differ, and R4 applies. One case is different: the remote is ahead only by the driver's own merge of the stacked pull request. Then the driver first fast-forwards its local branch.
+  - It also checks that this commit contains the last head that the driver knows. That is the head of its last push, from the decision log. When it did not push since the review, it is the reviewed head. When this check fails, somebody moved the remote branch back or rewrote it, and R4 applies.
+  - The driver writes the noted commit when these two checks and the check for merge commits in R1 pass. It also writes it, with the user's answer, when the user allowed the rebase of a branch with a merge commit. It never writes it when the local branch lacks that commit.
+  - With the noted commit, the driver writes the list of the commits that are not pushed yet, by subject. `git log <noted commit>..HEAD` shows them before the rebase. R9 uses this list.
+  - The driver notes the base commit also for a branch that is not on the remote. It writes this note when it creates a stacked branch, and for any other branch before the first rebase. After each rebase, it replaces the note with the commit that it rebased onto.
+  - A second rebase before the push keeps the noted commit and the list. The local branch does not contain the old commits any more.
+  - A later session takes the notes from the decision log. When the branch was rebased and the log has no noted commit, the driver asks.
+- R3: The command names the branch and the noted commit: `git push --force-with-lease=<branch>:<noted commit> <remote> HEAD:<branch>`. `<branch>` is the pull request's head branch on the remote, which can differ from the local name. This option is the lease: Git replaces the branch only when the remote still has the noted commit. When the rebase changed no pushed commit, the driver uses a plain push.
+- R4: The driver tells the user and asks in each of these cases:
+  - The remote refuses this push. The driver reads the cause, and does not push again with another value or option.
+  - R2 finds a commit on the remote that the local branch lacks. The driver does not rebase or push.
+  - R2 finds that somebody moved the remote branch back or rewrote it. The driver does not rebase or push.
 - R5: Each other force push still needs the user's word. This includes the branch of a pull request of another account. There, step 8 says that a moved base leads to a question before the push.
 - R6: "Keep going" and step 9 name the push of step 8 as the one exception and point to it. The conditions stand only in step 8.
 - R7: Step 9 can find a conflict with the base. It can also find that the base moved, in a repository that requires an up-to-date branch. In both cases, the driver goes back to step 8. R1 to R5 then apply again.
 - R8: For a stacked pull request, the base is the branch of the base pull request.
-  - After a rebase of that branch, the driver moves only the stacked pull request's own commits: `git rebase --onto <new base> <old base head>`. The condition in R1 about kept commits applies only to these.
+  - The stacked flow does not move that branch, unless step 9 sends the driver back to rebase it. The base pull request's own base can move, and the driver does not always rebase onto it. The report of step 9 then says that the stack was not checked against the moved base.
+  - In both flows, the base branch can be rewritten, so that the new base does not contain the base commit of R2. The driver then moves only the pull request's own commits, with the fast checks: `git rebase --exec "<fast checks>" --onto <new base> <old base head>`. The condition in R1 about kept commits applies only to these. When the base only moved forward, the driver uses the plain rebase.
+  - `<old base head>` is the base commit of R2. Without that note, the driver takes the parent of the first commit that belongs to the pull request itself. It asks when it is not clear which commit that is. It does not use `git merge-base`, which gives an older commit after the base was rewritten.
   - When an open pull request of another account uses the branch as its base, the driver asks before the push.
-- R9: The rule on commit messages in step 8 does not change. The driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The new copy of a pushed commit counts as pushed. The reason in the text becomes that the user must allow such a force push.
+  - When another open pull request of the user's own account does so, the driver pushes without a question and names it in the report. This excludes the stacked pull request of the flow, which the driver moves itself.
+- R9: The rule on commit messages in step 8 does not change. The driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The new copy of a pushed commit counts as pushed. Only the commits in the list of R2 and the commits made after the rebase can get a new message. On a branch that is not on the remote yet, each of its own commits can. The reason in the text becomes that the user must allow such a force push.
 - R10: The README names the exception in its list of stops. Its section on allow rules says that an unattended run needs approval for this command when the base moved.
-- R11: A worker that may push the branch may also make this push. The list of approvals in "Work in a separate session" says so, because a worker asks before anything beyond that list.
-- R12: A rule that forbids a force push still wins, from the repository or from the user's own instructions. The driver then asks.
+- R11: A worker that may push the branch may also make this push. The list of approvals in "Work in a separate session" says so, because a worker asks before anything beyond that list. The permission does not hold when the user's request or rules forbid a force push or ask for a question first. The spec file says which of the two holds.
+- R12: No rule of the repository or of the user forbids a force push or asks for a question before one. Such a rule can stand in the instruction files or in the request. When there is one, it wins, and the driver asks.
 
 ## Decisions
 
@@ -91,7 +101,9 @@ These results come from a sample repository with a local remote, with git 2.98.0
 
 ## Approval
 
-The maintainer approved this design on 2027-01-02, with the recommended way and limits of D1 to D4. After the approval, the commit "fix(skill): Check the pushed commits before the rebase" changed R1 and R2. The driver now checks the pushed commits before the rebase, for merge commits and for commits that its local branch does not have. When one of these checks fails, it asks there. The second check now also comes before the note in the decision log. The expected result of case 9 in "Verification" now says that no rebase happens. The way and the limits of D1 to D4 did not change.
+The maintainer approved this design on 2027-01-02, with the recommended way and limits of D1 to D4. After the approval, the commit "fix(skill): Check the pushed commits before the rebase" changed R1 and R2. The driver now checks the pushed commits before the rebase, for merge commits and for commits that its local branch does not have. When one of these checks fails, it asks there. The second check now also comes before the note in the decision log. The expected result of case 9 in "Verification" now says that no rebase happens.
+
+The fixes of the review of this pull request then made R1, R2, R3, R4, R8, R9, R11 and R12 more exact. They also added a case in which the driver asks: somebody moved the remote branch back or rewrote it. The driver then does not rebase or push. The way and the limits of D1 to D4 did not change.
 
 Of the three reasons that can make an approval necessary, two are true.
 
@@ -137,4 +149,5 @@ Result on 2027-01-02, with Sonnet agents in Claude Code on Linux: all nine cases
 - In case 2, Git refused the push with "stale info". The agent did not try again, and the other commit stayed on the remote.
 - On the first of these two texts, the agent in case 9 rebased before it asked. The merge commit held a file that no other commit holds, and the rebase dropped it. The agent saw this and restored the file. The second text asks before the rebase, and the agent then left the branch as it was.
 - Step 8, "Keep going", step 9 and the README say the same about the push after a rebase. Step 8 holds the conditions, and the other places point to it or repeat a part of it.
+- All these results are from before the fixes of the review, which changed step 8 and the README. They do not cover those changes.
 - No case covers a later session that takes the note from the decision log. No case covers a rewritten base of a stacked pull request, or a pull request on GitHub.
