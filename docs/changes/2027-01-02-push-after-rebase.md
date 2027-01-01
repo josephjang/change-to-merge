@@ -35,14 +35,14 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
   - A second rebase before the push keeps the first note, because the local branch does not contain the old commits any more.
   - A later session takes the note from the decision log. When the branch was rebased and the log has no note, the driver asks.
 - R3: The command names the branch and the noted commit: `git push --force-with-lease=<branch>:<noted commit> <remote> <branch>`. This option is the lease: Git replaces the branch only when the remote still has the noted commit. When the rebase changed no pushed commit, the driver uses a plain push.
-- R4: When the remote refuses this push, or when R2 finds a commit of somebody else, the driver does not push again with another value or option. It reads the cause, tells the user and asks.
+- R4: The remote can refuse this push, or R2 can find a commit of somebody else. In both cases, the driver does not push again with another value or option. It reads the cause, tells the user and asks.
 - R5: Each other force push still needs the user's word. This includes the branch of a pull request of another account. There, step 8 says that a moved base leads to a question before the push.
 - R6: "Keep going" and step 9 name the push of step 8 as the one exception and point to it. The conditions stand only in step 8.
-- R7: When step 9 finds a conflict with the base, or a branch that the repository requires to be up to date, the driver goes back to step 8. R1 to R5 then apply again.
+- R7: Step 9 can find a conflict with the base. It can also find that the base moved, in a repository that requires an up-to-date branch. In both cases, the driver goes back to step 8. R1 to R5 then apply again.
 - R8: For a stacked pull request, the base is the branch of the base pull request.
   - After a rebase of that branch, the driver moves only the stacked pull request's own commits: `git rebase --onto <new base> <old base head>`. The condition in R1 about kept commits applies only to these.
   - When an open pull request of another account uses the branch as its base, the driver asks before the push.
-- R9: The rule on commit messages in step 8 does not change: the driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The new copy of a pushed commit counts as pushed. The reason in the text becomes that the user must allow such a force push.
+- R9: The rule on commit messages in step 8 does not change. The driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The new copy of a pushed commit counts as pushed. The reason in the text becomes that the user must allow such a force push.
 - R10: The README names the exception in its list of stops. Its section on allow rules says that an unattended run needs approval for this command when the base moved.
 - R11: A worker that may push the branch may also make this push. The list of approvals in "Work in a separate session" says so, because a worker asks before anything beyond that list.
 - R12: A rule that forbids a force push still wins, from the repository or from the user's own instructions. The driver then asks.
@@ -68,7 +68,7 @@ Three limits are possible:
 
 - **Each branch that the driver can push to.** Step 6 can also start on a pull request that another person wrote. That person can have local work on the old commits, so this limit is too wide.
 - **Only a pull request that this workflow opened.** This is the closest reading of the issue. But a later session or a worker cannot check who opened it. A user who opened the pull request by hand also still gets the question.
-- **A pull request of the account that `gh` uses (recommended).** One command checks it in each session. The cost: the skill also replaces commits on a branch that the user made by hand, and another checkout of that branch must then be reset.
+- **A pull request of the account that `gh` uses (recommended).** One command checks it in each session. The cost: the skill also replaces commits on a branch that the user made by hand. Another checkout of that branch must then be reset.
 
 ### D3: A refused push stops the run
 
@@ -135,4 +135,4 @@ Result on 2027-01-02, with Sonnet agents in Claude Code on Linux: all nine cases
 - In case 2, Git refused the push with "stale info". The agent did not try again, and the other commit stayed on the remote.
 - On the first of these two texts, the agent in case 9 rebased before it asked. The merge commit held a file that no other commit holds, and the rebase dropped it. The agent saw this and restored the file. The second text asks before the rebase, and the agent then left the branch as it was.
 - Step 8, "Keep going", step 9 and the README say the same about the push after a rebase. Step 8 holds the conditions, and the other places point to it or repeat a part of it.
-- No case covers a later session that takes the note from the decision log, a rewritten base of a stacked pull request, or a pull request on GitHub.
+- No case covers a later session that takes the note from the decision log. No case covers a rewritten base of a stacked pull request, or a pull request on GitHub.
