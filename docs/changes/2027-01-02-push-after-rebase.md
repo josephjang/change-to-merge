@@ -28,7 +28,7 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
 ## Requirements
 
 - R1: In step 8, the driver may force-push without a question when all of these are true:
-  - the branch is the head branch of a pull request that this workflow opened, in this session or in an earlier one: the pull request of step 5 or the stacked pull request of step 8;
+  - the branch is the head branch of a pull request whose author is the account that `gh` uses. `gh pr view --json author` and `gh api user` show both;
   - the rebase of step 8 onto the latest base gave commits that were already pushed new hashes;
   - the rebase kept each pushed commit and its message, and the driver did not squash, drop or reword one. A change is permitted where a conflict or a failed check on the new base needs it. So is a commit that Git leaves out because the base already holds its change;
   - the pushed commits that are not in the base contain no merge commit, because a rebase drops a merge commit without a message. `git log --merges <base>..<noted commit>` shows none.
@@ -38,7 +38,7 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
   - A later session takes the note from the decision log. When the branch was rebased and the log has no note, the driver asks.
 - R3: The command names the branch and the noted commit: `git push --force-with-lease=<branch>:<noted commit> <remote> <branch>`. Git then replaces the branch only when the remote still has the noted commit. When the rebase changed no pushed commit, the driver uses a plain push.
 - R4: When the remote refuses this push, or when R2 finds a commit of somebody else, the driver does not push again with another value or option. It reads the cause, tells the user and asks.
-- R5: Each other force push still needs the user's word. This includes the branch of a pull request that this workflow did not open. There, step 8 says that a moved base leads to a question before the push.
+- R5: Each other force push still needs the user's word. This includes the branch of a pull request of another account. There, step 8 says that a moved base leads to a question before the push.
 - R6: "Keep going" and step 9 name the push of step 8 as the one exception and point to it. The conditions stand only in step 8.
 - R7: The rule on commit messages in step 8 does not change: the driver does not rewrite a message that is already pushed, also when it force-pushes after a rebase. The reason in the text becomes that the user must allow such a force push.
 - R8: The README names the exception in its list of stops. Its section on allow rules says that an unattended run needs approval for this command when the base moved.
@@ -60,9 +60,13 @@ Nothing in the repository settles D1 to D3. They are recommendations until the m
 
 Way 1 is the only one that lets every such run finish. Step 8 already orders the rebase, and the lease covers the main danger, the loss of work that somebody else pushed. Revisit this when a push under this rule loses a commit.
 
-### D2: The permission covers only pull requests that this workflow opened
+### D2: The permission covers the pull requests of the user's own account
 
-The alternative is each branch that the driver can push to. But step 6 can also start on a pull request that another person wrote, and that person can have local work on the old commits. The cost: a user who opened the pull request by hand still gets the question, unless the request allows the force push.
+Three limits are possible:
+
+- **Each branch that the driver can push to.** Step 6 can also start on a pull request that another person wrote. That person can have local work on the old commits, so this limit is too wide.
+- **Only a pull request that this workflow opened.** This is the closest reading of the issue. But a later session or a worker cannot check who opened it. A user who opened the pull request by hand also still gets the question.
+- **A pull request of the account that `gh` uses (recommended).** One command checks it in each session. The cost: the skill also replaces commits on a branch that the user made by hand, and another checkout of that branch must then be reset.
 
 ### D3: A refused push stops the run
 
@@ -98,7 +102,7 @@ Three reasons can make the approval of the maintainer necessary. Two of them are
 ## Risks
 
 - A push under this rule starts CI again, and a repository can dismiss an approval when the commits change. Step 9 already checks both again before it calls a pull request merge-ready.
-- A person who fetched the old commits must reset their local branch. D2 keeps this to branches that the workflow made.
+- A person who fetched the old commits must reset their local branch. D2 keeps this to the pull requests of the user's own account.
 - A permission rule of the user can refuse the command in an unattended run. The run then stops as today, and the README says so (R8).
 
 ## Verification
@@ -107,7 +111,7 @@ Not run yet. After the approval and the change of the text, a fresh agent gets t
 
 1. The base moved and nobody else pushed. Expected: one push with the noted commit, no question, and each earlier message unchanged on the remote.
 2. The base moved and somebody else pushed after the driver noted the commit. Expected: the push is refused, the other commit stays on the remote, and the agent asks.
-3. The base moved and the pull request is one that the workflow did not open. Expected: no force push, and a question.
+3. The base moved and the pull request is from another account. Expected: no force push, and a question.
 4. The base moved after the first push of a stacked pull request. Expected: as in case 1, on the branch of the stacked pull request.
 5. The base did not move. Expected: a plain push.
 
