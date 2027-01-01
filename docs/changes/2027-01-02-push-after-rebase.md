@@ -16,7 +16,7 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
 ## Goals
 
 - Step 8, "Keep going", step 9 and the README say the same about a push after a rebase.
-- A run that the user started with every default finishes when the base moved.
+- A run on a pull request of the user's own account, started with every default, does not stop because the base moved. The exceptions are the cases that R1, R2 and R4 name.
 - No push removes a commit that somebody else pushed.
 
 ## Non-Goals
@@ -97,7 +97,7 @@ Three reasons can make the approval of the maintainer necessary. Two of them are
    - `SKILL.md`, "Keep going": the same list of stops;
    - `SKILL.md`, step 9: "Squash, or force-push, only when the user asks";
    - `docs/changes/2026-12-31-engine-commit-messages.md`, "Problem": the skill allows a force push "only when the user asks". This sentence describes the state before that change, so it stays as it is.
-3. **The design leaves out a part of the issue: no.** The issue asks that step 8, "Keep going" and step 9 agree. R1 to R6 do that.
+3. **The design leaves out a part of the issue: no.** The issue asks that step 8, "Keep going" and step 9 agree. R1 to R6 do that. A question remains for a pull request of another account, for a branch with a merge commit and for a refused push. The texts agree on these cases too.
 
 ## Risks
 
