@@ -24,7 +24,9 @@ The skill goes on from step to step without a wait. It stops for you at each dec
 - a material design choice, and the final approval of an important design;
 - a question of the review;
 - a cost that you have not approved;
-- a merge, a force push or a deletion.
+- a merge, a force push or a deletion, with one exception.
+
+The exception is the push after a rebase in step 8. When the base branch moved, the skill rebases the branch of your pull request, and only a force push can then update it. The skill makes this push without a question, and only on a pull request of the account that `gh` uses. Git refuses the push when somebody else pushed in between, and the skill then stops and asks. To keep the question, say in your request or in your instruction files that the skill must not force-push.
 
 The skill keeps its decision log and its working files in the folder `.audit/` of the repository, and excludes that folder from Git.
 
@@ -94,7 +96,7 @@ In Codex, `codex plugin marketplace upgrade change-to-merge` and `codex plugin m
 
 The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. In the default permission mode, Claude Code asks before each command that no rule allows, except for some commands that only read, such as `ls`. An unattended run stops at the first such question. The two allow rules below, in `~/.claude/settings.json`, cover only the commands of the engine and the files in `.audit/`.
 
-An unattended run also needs approval for its other commands. Examples are `claude plugin list`, `claude plugin marketplace update`, `gh`, `git push` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. A rule that allows every `git push` also allows a force push.
+An unattended run also needs approval for its other commands. Examples are `claude plugin list`, `claude plugin marketplace update`, `gh`, `git push` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. When the base branch moved, the run also needs approval for `git push --force-with-lease=<branch>:<commit> <remote> <branch>`. A rule that allows every `git push` also allows each force push.
 
 The first rule allows the commands of the engine. To write it, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. Copy the second rule as it is. For example:
 

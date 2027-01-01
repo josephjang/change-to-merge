@@ -49,7 +49,7 @@ So step 8 orders a rebase whose result the driver cannot push. It stops and asks
 
 ## Decisions
 
-The repository settles D1 the other way today, as "Approval" shows. Nothing in it settles D2 to D4. All four are recommendations until the maintainer approves them.
+Before this change, the repository settled D1 the other way, as "Approval" shows. Nothing in it settled D2 to D4. The maintainer approved all four.
 
 ### D1: The driver pushes the rebased branch itself
 
@@ -91,7 +91,7 @@ These results come from a sample repository with a local remote, with git 2.98.0
 
 ## Approval
 
-This design needs the approval of the maintainer before the skill text changes. Of the three reasons that can make it necessary, two are true.
+The maintainer approved this design on 2027-01-02, with the recommended way and limits of D1 to D4. Of the three reasons that can make an approval necessary, two are true.
 
 1. **The design changes a documented default: yes.** The README says that the skill stops for the user at a force push. A user who relies on that sees a difference.
 2. **The design changes a recorded decision or principle: yes.** These statements would not be true any more without a change:
