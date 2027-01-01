@@ -57,8 +57,9 @@ Nothing in the repository settles D1 to D3. They are recommendations until the m
 | 1. Allow the push with a lease (recommended) | The run finishes. Each commit is checked on the code that it merges into. | The skill replaces commits on the remote without a question. A documented stop becomes smaller. Review comments on the old commits can show as outdated. |
 | 2. Do not move the base in step 8 | No force push in the usual case, and the documented stop stays. | The checks run on an old base, so a break with the new base shows late. A conflict, or a repository that requires an up-to-date branch, still stops the run. |
 | 3. Keep the stop, and say so in step 8 | The smallest change. Nothing happens without a question. | Each moved base stops the run, so an unattended run still cannot finish. |
+| 4. Merge the base into the branch | A plain push works, and the run finishes. | The pull request gets a merge commit, which a repository with a linear history does not want. The commits are not each checked on the new base. |
 
-Way 1 is the only one that lets every such run finish. Step 8 already orders the rebase, and the lease covers the main danger, the loss of work that somebody else pushed. Revisit this when a push under this rule loses a commit.
+The issue names the first three ways. Ways 1 and 4 let such a run finish, and only way 1 also checks each commit on the new base. Step 8 already orders the rebase, and the lease covers the main danger, the loss of work that somebody else pushed. Revisit this when a push under this rule loses a commit.
 
 ### D2: The permission covers the pull requests of the user's own account
 
