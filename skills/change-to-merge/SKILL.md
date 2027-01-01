@@ -77,7 +77,7 @@ Use the `orchestration` skill and the worker-launch instructions in the runtime 
 - What is done and what remains.
 - The files to read first: the proposal and the repository's rules.
 - The steps of this skill that the worker owns, by number.
-- What is approved: the spend, the commands that cost money, and whether the worker pushes, publishes, or opens a PR. Say "ask before anything beyond them".
+- What is approved: the spend, the commands that cost money, and whether the worker pushes, publishes, or opens a PR. A worker that may push the branch may also make the push after the rebase of step 8; say so. Say "ask before anything beyond them".
 - The choices of the request that the reader of the file cannot see otherwise: the way without Orca, and a model or an effort that the request names, with the kind of work it is for.
 - The language for replies to the user, and that everything written into the repository follows its rules.
 - What to report at the end: commits by subject, checks with counts, run ids, spend, and departures from the design.
@@ -104,7 +104,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 
 ## Keep going
 
-- Go on to the next step without waiting. Stop only at a decision the user owns or an actual blocker: a material design choice, required final design approval, a question of the review, a cost not yet approved, a merge, a force push, a deletion.
+- Go on to the next step without waiting. Stop only at a decision the user owns or an actual blocker: a material design choice, required final design approval, a question of the review, a cost not yet approved, a merge, a force push (except the push after the rebase of step 8, under its conditions), a deletion.
 - At the end of each step, tell the user what was done and what comes next, in one or two lines.
 - A usage limit is not a failure. When a worker reports "hit its usage limit", or a deep-review worker fails with the provider's usage limit, wait until the reset time it gives. Then resume the same worker, or resume the same deep-review run: run the same `review` command again, and the engine continues from its ledger. Do not start a replacement run unless the user says so or the run cannot resume; say why. An intentional re-review of a changed head under step 8 is a new review, not a restart.
 - Watch long-running commands until their terminal exit using the runtime reference. Renew any expiring monitor or wait; do not treat its expiry as the job ending.
@@ -211,15 +211,21 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
 - Complete required publication (step 6) before moving the reviewed PR head, in either flow; honor any publication exclusion. Preserve the engine's required run state until its commits are made, then commit any driver follow-up fixes separately.
 - **On the PR's own branch (the default).**
   1. On that branch, run `deep-review commit --run <id>`, which makes one commit per finding. Then check the messages of these commits and correct them, as below.
-  2. Rebase onto the latest base with `--exec` running the repository's fast checks (typecheck and lint where available), so each commit stands.
+  2. Note the pushed head, as below. Rebase onto the latest base with `--exec` running the repository's fast checks (typecheck and lint where available), so each commit stands.
   3. Rebuild generated output when the repository asks for it, then run the full checks and verify at the head. Apply the re-review and gate rules below.
-  4. Push, and update the PR description so that it covers the fixes.
+  4. Push, as below after a rebase that changed pushed commits, and update the PR description so that it covers the fixes.
 - **As a stacked PR, when the user asks for it, or when the author should review the fixes apart from the change.**
   1. Run `git switch -c fix/<topic>-findings`, then `deep-review commit --run <id>`. Then check the messages of these commits and correct them, as below.
-  2. Rebase, check, rebuild and verify as above, including re-review and gates.
-  3. Push, and open the PR against the base PR's branch.
+  2. Rebase, check, rebuild and verify as above, including re-review and gates. The base here is the base PR's branch.
+  3. Push, as below after a rebase that changed pushed commits, and open the PR against the base PR's branch.
   4. In that PR, say what each fix changes for a user, the questions with their answers, the departures from rules, and notes on the commits. Link it from the base PR's description.
-- Before each push, and also when nothing is left to push, check the messages of the PR's commits against every written rule for them, of the repository (step 1) or of the user's own instructions, such as attribution lines, body width and the scope in the subject. Among the commits that were added on top of the reviewed PR head and are not pushed yet, rewrite each message that breaks such a rule, and no other message; the engine's messages are no exception. Before a rewrite, commit any follow-up fix and note the head. Then check that each commit still has the tree it had; when one differs, return to the noted head and rewrite the messages again without the repository's hooks. After a rewrite, the run accepts no answer pass and no further `deep-review commit`: apply a later answer by hand, in a commit of its own. Do not rewrite a message that is already pushed, because its correction needs a force push, or the message of an earlier commit of the PR that a rebase replayed: when it breaks such a rule, tell the user. In the description of the PR that holds the commits, note what the engine wrote and you left as is because it breaks no written rule.
+- Before each push, and also when nothing is left to push, check the messages of the PR's commits against every written rule for them, of the repository (step 1) or of the user's own instructions, such as attribution lines, body width and the scope in the subject. Among the commits that were added on top of the reviewed PR head and are not pushed yet, rewrite each message that breaks such a rule, and no other message; the engine's messages are no exception. Before a rewrite, commit any follow-up fix and note the head. Then check that each commit still has the tree it had; when one differs, return to the noted head and rewrite the messages again without the repository's hooks. After a rewrite, the run accepts no answer pass and no further `deep-review commit`: apply a later answer by hand, in a commit of its own. Do not rewrite a message that is already pushed, because its correction needs a force push that only the user can allow, or the message of an earlier or already pushed commit of the PR that a rebase replayed, also when you force-push after that rebase: when it breaks such a rule, tell the user. In the description of the PR that holds the commits, note what the engine wrote and you left as is because it breaks no written rule.
+- **The push after the rebase.** When the base moved, the rebase gives commits that are already pushed new hashes, and the remote refuses a plain push. This is the one force push that needs no word of the user, under these conditions. When the rebase changed no pushed commit, push plainly.
+  - Before the first rebase after your last push, when the branch is on the remote, fetch, and write the commit that the branch has on the remote, the pushed head, in the decision log. Check that your local branch contains it (`git merge-base --is-ancestor <pushed head> HEAD`). When it does not, somebody else pushed: do not rebase or push, tell the user and ask. When the remote is ahead only by your own merge of the stacked PR, fast-forward your local branch first. A second rebase before the push keeps the first note. A later session takes the note from the log; when the branch was rebased and the log has no note, ask.
+  - Force-push without asking only when all of these are true. The author of the PR is the account that `gh` uses (compare `gh pr view <n> --json author` with `gh api user`). The PR's pushed commits contain no merge commit (`git log --merges <base>..<pushed head>` prints nothing), because a rebase drops one without a message. The rebase kept each pushed commit of the PR and its message: you changed a commit only where a conflict or a failed check on the new base needed it, and left one out only because the base already holds its change. No open PR of another account uses the branch as its base. No rule of the repository or of the user forbids a force push. Otherwise ask before the push.
+  - Name the branch and the pushed head in the command: `git push --force-with-lease=<branch>:<pushed head> <remote> <branch>`. Git then refuses the push when somebody else pushed in between. A lease without a value does not protect against that after a fetch.
+  - When the remote refuses this push, do not push again with another value or option. Find the cause, tell the user and ask.
+  - After a rebase of the base PR's branch, move only the stacked PR's own commits, with `git rebase --onto <new base> <old base head>`, and apply the conditions above to these commits.
 - Re-review in proportion to the risk introduced by fixes. For simple local fixes, driver diff review and tests suffice. For material behavior changes, use a fresh independent reviewer focused on the changed parts. For expanded scope, architecture changes or cross-cutting effects requiring whole-PR review, run deep-review again at the updated PR head within the approved scope and budget. Do local re-review before push when possible; when the engine or gate requires a remote candidate, push or open the updated PR after local checks and publishing any required prior review, then finish the remote verification before declaring merge-ready. Validate follow-up changes against the original findings. Resolve any new required findings and repeat affected checks; use a targeted re-review rather than restarting the whole cycle when the risk is local.
 - Complete all required final real-run gates and checks on the final candidate. A check run on an earlier candidate is sufficient only for inputs unaffected by later edits. See step 6 for gate rules.
 
@@ -229,6 +235,7 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
 
 - Watch CI on every PR until each job ends. Report each PR's base, head, mergeable state and checks.
 - Call a PR or stack merge-ready only when the user's merge approval is the sole remaining decision: the agreed definition of done is met, design approvals and review questions are resolved, findings have final dispositions, required local checks, gates and CI pass for the candidate, required review approvals and repository merge requirements are satisfied, PR descriptions match the changes, and there are no merge conflicts. An approved deferral is a disposition, not an unacknowledged failure. If CI is not configured, state that and give the alternative verification; absence of CI is not itself a failure. Report anything still blocking readiness rather than calling it merge-ready.
+- When the PR has a conflict with its base, or the repository requires an up-to-date branch and the base moved, go back to the rebase of step 8 and continue from there.
 
 ### Merge
 
@@ -238,7 +245,7 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
   3. Update the base PR's description.
   4. Wait for CI at the base PR's new head and recheck readiness, including any gates or approvals invalidated by the merge.
   5. Merge the base PR.
-- Squash, or force-push, only when the user asks.
+- Squash, or force-push, only when the user asks. The one exception is the push after the rebase of step 8, under its conditions.
 
 ### After merge
 
