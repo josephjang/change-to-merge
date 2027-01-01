@@ -91,7 +91,9 @@ These results come from a sample repository with a local remote, with git 2.98.0
 
 ## Approval
 
-The maintainer approved this design on 2027-01-02, with the recommended way and limits of D1 to D4. Of the three reasons that can make an approval necessary, two are true.
+The maintainer approved this design on 2027-01-02, with the recommended way and limits of D1 to D4. After the approval, the commit "fix(skill): Check the pushed commits before the rebase" changed R1 and R2. The driver now checks the pushed commits before the rebase, for merge commits and for commits that its local branch does not have. When one of these checks fails, it asks there. The second check now also comes before the note in the decision log. The expected result of case 9 in "Verification" now says that no rebase happens. The way and the limits of D1 to D4 did not change.
+
+Of the three reasons that can make an approval necessary, two are true.
 
 1. **The design changes a documented default: yes.** The README says that the skill stops for the user at a force push. A user who relies on that sees a difference.
 2. **The design changes a recorded decision or principle: yes.** These statements would not be true any more without a change:
