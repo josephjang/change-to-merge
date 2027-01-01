@@ -77,8 +77,8 @@ Use the `orchestration` skill and the worker-launch instructions in the runtime 
 - What is done and what remains.
 - The files to read first: the proposal and the repository's rules.
 - The steps of this skill that the worker owns, by number.
-- What is approved: the spend, the commands that cost money, and whether the worker pushes, publishes, or opens a PR. A worker that may push the branch may also make the push after the rebase of step 8; say so. Say "ask before anything beyond them".
-- The choices of the request that the reader of the file cannot see otherwise: the way without Orca, and a model or an effort that the request names, with the kind of work it is for.
+- What is approved: the spend, the commands that cost money, and whether the worker pushes, publishes, or opens a PR. A worker that may push the branch may also make the push after the rebase of step 8, unless the user's request or rules forbid a force push or ask for a question first; write in the spec file which of the two holds. Say "ask before anything beyond them".
+- The choices of the request that the reader of the file cannot see otherwise: the way without Orca, a limit on force pushes, and a model or an effort that the request names, with the kind of work it is for.
 - The language for replies to the user, and that everything written into the repository follows its rules.
 - What to report at the end: commits by subject, checks with counts, run ids, spend, and departures from the design.
 - For a subagent: return the questions that block it, with the work done so far.
