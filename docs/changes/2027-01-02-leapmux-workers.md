@@ -96,7 +96,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 - R11: A correction goes to the running work with `--steer`. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue, and the driver does not send it again. A follow-up has no such flag, so the worker reads it after its running turn.
 - R12: A worker of the other runtime, such as Codex from Claude Code, starts only when the user asks, as today. LeapMux or Orca can start it. Its model and effort come from the reference of that runtime.
 - R13: A new worktree, when another writer is active. The path is not known before the start. So the spec file names the new branch and its base, and says that the worker starts in its worktree. After the start, the driver reads the path with `leapmux agent get <id>` and writes it in the decision log.
-- R14: The tabs stay open until the user authorizes the cleanup of step 9. The driver then closes each one with `--worktree keep`. It removes a worktree only as a separate step, with the approval and the checks of step 9.
+- R14: The tabs stay open until the user authorizes the cleanup of step 9. The driver then closes each one with `--worktree keep`. When LeapMux refuses because a tab is busy or pinned, the driver leaves it open and tells the user. It does not pass `--allow-busy` and does not unpin a tab. It removes a worktree only as a separate step, with the approval and the checks of step 9.
 - R15: In Claude Code, a background command also has a time limit in a LeapMux tab, as in an unattended session. The driver passes the longest `timeout` there, for the wait and for the engine of deep-review.
 
 ### The text
