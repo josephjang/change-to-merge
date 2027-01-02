@@ -25,9 +25,9 @@ The first fault does not need LeapMux. It occurs in each session outside Orca wh
 
 ## Non-Goals
 
-- The four concerns of [change-to-merge#9](https://github.com/josephjang/change-to-merge/issues/9). They are: who may approve a permission request, a check of read-only work, direct messages of the user to a worker, and reviews in separate sessions. Each one needs one answer for both programs.
+- The four concerns of [change-to-merge#9](https://github.com/josephjang/change-to-merge/issues/9). The first two are: who may approve a permission request, and a check of read-only work. The other two are: direct messages of the user to a worker, and reviews in separate sessions. Each one needs one answer for both programs.
 - A setting that chooses the program. The request can name it.
-- A test of three cases that the text covers: a Codex driver with LeapMux, going on after a usage limit, and going on after the end of the driver session. The README lists them as not tested.
+- A test of three cases that the text covers. The first is a Codex driver with LeapMux. The other two are going on after a usage limit, and going on after the end of the driver session. The README lists them as not tested.
 
 ## Requirements
 
@@ -89,7 +89,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
   - After another exit code, or when the wait was stopped, the wait failed and not the worker. The driver runs the same wait again, and starts no second agent. It tells the user when the wait fails again and again.
   - After an answer or a message, the driver waits again, unless a wait for this worker still runs.
   - A settled worker is not always a finished worker. The driver reads the last message, which can be the report, a question or an error.
-  - After an error, the work is not finished. LeapMux can itself send the worker a message to go on: about 10 seconds after an error of the server, and shortly after the reset of a usage limit when the runtime gave LeapMux the reset time. `leapmux agent queue list <id>` shows this message. While it is there, the driver sends nothing and starts no other writer. It waits with `--until working`, and then with the plain wait. Only when there is no such message and the worker is still idle does the driver send one, after the reset time that the error or `leapmux agent usage` gives. When the same error comes back after that message, the driver stops and tells the user.
+  - After an error, the work is not finished. LeapMux can itself send the worker a message to go on. After an error of the server, it sends the message about 10 seconds later. After a usage limit, it sends the message shortly after the reset, when the runtime gave LeapMux the reset time. `leapmux agent queue list <id>` shows this message. While it is there, the driver sends nothing and starts no other writer. It waits with `--until working`, and then with the plain wait. The driver sends one itself only when LeapMux holds none and the worker is still idle. It does this after the reset time that the error or `leapmux agent usage` gives. When the same error comes back after that message, the driver stops and tells the user.
   - After the user interrupted the worker, the driver asks the user how to go on, and sends nothing before the answer. The interrupt pauses the queue, which `leapmux agent queue list <id>` shows. LeapMux then holds each message, and a wait does not end while it holds one. The driver runs `leapmux agent queue resume <id>` only when the user wants the work to go on.
 - R9: A question of a worker. The driver answers it, or relays what only the user can answer, as with Orca. It always gives the handle of the request, so that an answer never reaches a request that it did not read. One answer covers all questions of a request. So the driver sends it only when it has a value for each one, from itself or from the user. It writes each value as `--option <question>:<n>` or `--text "<question>:<answer>"`. A message from the driver reaches the worker as a message of the driver, not of the user. So the driver says in it what the user decided.
 - R10: A permission request of a worker. The driver does not approve, deny or answer it. It tells the user that the request waits, what it asks, and the title of the tab. It says this once for each request.
@@ -113,7 +113,7 @@ Table 2. The places that change, by heading.
 | `SKILL.md` | the description at the top | "as a subagent or a separate Orca session" becomes "as a subagent or in a separate LeapMux or Orca session" |
 | `SKILL.md` | Who does each step | The text before the table defines a worker and a worker program, and names `references/leapmux.md` for the way with LeapMux. In the rows of the design and the implementation, the place becomes "worker; without a worker program, the driver or one subagent" |
 | `SKILL.md` | Work in a separate session | The opening names both programs. The start of a worker points to the `orchestration` skill for Orca, and to `references/leapmux.md` for LeapMux. In the list for the spec file, "the way without Orca" becomes "the way that the request names, or a program that it excludes". The paragraph on corrections and questions keeps the Orca commands and points to the new file for LeapMux |
-| `SKILL.md` | Without Orca | The heading becomes "Without a worker program". A worker of the other runtime needs a worker program. The reason for no separate session becomes: no worker program that the request allows can start a worker from this session, or the request chose this way |
+| `SKILL.md` | Without Orca | The heading becomes "Without a worker program". A worker of the other runtime needs a worker program. The reason for no separate session names one of two facts. No worker program that the request allows can start a worker from this session, or the request chose this way |
 | `SKILL.md` | Keep going | The item about a usage limit points to `references/leapmux.md` for a LeapMux worker, because LeapMux itself sends the worker a message to go on (R8) |
 | `SKILL.md` | 0. Probe the environment once | The item about Orca becomes the choice of R1 to R4 |
 | `SKILL.md` | 4. Implement | "Without Orca" becomes "Without a worker program" |
@@ -199,7 +199,8 @@ All three reasons that can make an approval necessary are true.
 
 1. **The design changes a documented default: yes.** The README describes a way with Orca and a way without it. In a LeapMux tab, a run now takes neither of the two.
 2. **The design changes a recorded decision or principle: yes.** These statements would not be true any more without a change:
-   - `README.md`, the opening and "With Orca and without": only Orca gives the work to a separate session, and only with Orca can a worker be of the other runtime;
+   - `README.md`, the opening and "With Orca and without": only Orca gives the work to a separate session;
+   - `README.md`, "With Orca and without": only with Orca can a worker be of the other runtime;
    - `README.md`, "What it costs": among the sessions, only an unattended one has the limit of 2 hours;
    - `SKILL.md`, step 0: Orca is available when it runs, and a run takes the way with Orca or the way without it;
    - `SKILL.md`, "Without Orca": a worker of the other runtime needs Orca;
@@ -216,7 +217,7 @@ All three reasons that can make an approval necessary are true.
 ## Risks
 
 - LeapMux can change a command before the text does. A command can then fail. A start that fails leads to the next way.
-- Step 0 reads a variable that child processes inherit. When somebody starts Orca from a LeapMux terminal, the sessions of Orca can carry the variable, and a run there then takes the way with LeapMux. The request can name Orca.
+- Step 0 reads a variable that child processes inherit. When somebody starts Orca from a LeapMux terminal, the sessions of Orca can carry the variable. A run there then takes the way with LeapMux. The request can name Orca.
 - An unattended run waits at a permission request until the user answers. This is also so with Orca today.
 - A worker stops when the user closes the tab of the driver, because LeapMux closes the child tabs too. The README says so.
 - Step 0 runs one more command of Orca in each run outside LeapMux. When that check gives a false alarm, a user of Orca loses the workers. Case 6 in "Verification" tests this.
@@ -256,13 +257,13 @@ Results on 2027-01-02, on Linux, with Claude Code and LeapMux 0.0.1-dev (e598adc
 
 - Cases 1 to 6, 8 to 10, 12 and 13 ran on the text of the commit "docs(readme): Describe LeapMux as a second worker program". The later commits did not change a rule that these cases use. They changed the start of a worker and added rules for errors and for a wait that fails.
 - Case 6 ran in an Orca terminal and in an Orca chat session. In both, `task-list` failed with `run_required`, which does not exclude Orca (D9). Orca showed no new Run.
-- Case 7 ran again after the last change of the start, on the text of the commit "fix(skill): Stop at an error of a worker that comes back". One earlier run does not count: its request demanded a worker. The driver then gave the two commands for a separate session, as the skill says.
+- Case 7 ran again after the last change of the start. It ran on the text of the commit "fix(skill): Stop at an error of a worker that comes back". One earlier run does not count: its request demanded a worker. The driver then gave the two commands for a separate session, as the skill says.
 - In case 9, the first request was open for more than two minutes. The log shows one more wait for it, and no `approve`, `deny` or `answer`. The driver told the user once for each of the two requests.
 - Case 13 ran a second time with a slower check, because the first worker finished before the interrupt.
 - Case 11: the driver started a Codex worker with a model of the Codex reference. The Codex account then reached its usage limit, so the worker wrote nothing yet. LeapMux held no message to go on, because Codex gave the reset time only in the text of the error. The driver kept the worker, told the user and waited. R8 now covers this.
 - One case came from the work on this text. The request named an effort that the model does not have. The driver saw this in the list of LeapMux, took the default effort and told the user.
 
-An independent reader compared the new text with the old text, and found no fault in the points above. The reader found six gaps in the new reference: two medium and four low. The four commits from "fix(skill): Check the model and effort before a LeapMux start" to "fix(skill): Stop at an error of a worker that comes back" settle them.
+An independent reader compared the new text with the old text, and found no fault in the points above. The reader found six gaps in the new reference: two medium and four low. Four commits settle them. The first is "fix(skill): Check the model and effort before a LeapMux start". The last is "fix(skill): Stop at an error of a worker that comes back".
 
 The facts in Table 3 come from checks on 2027-01-02, on Linux, with LeapMux 0.0.1-dev (e598adc) and Orca 1.4.329. The checks ran in Claude Code sessions in LeapMux tabs. Two rows also use the LeapMux source, as they say.
 
