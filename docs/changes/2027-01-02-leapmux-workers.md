@@ -98,6 +98,9 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 - R11: A correction goes to the running work with `--steer`. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue, and the driver does not send it again. A follow-up has no such flag, so the worker reads it after its running turn.
 - R12: A worker of the other runtime, such as Codex from Claude Code, starts only when the user asks, as today. LeapMux or Orca can start it. Its model and effort come from the reference of that runtime.
 - R13: A new worktree, when another writer is active. The path is not known before the start. So the spec file names the new branch and its base, and says that the worker starts in its worktree. After the start, the driver reads the path with `leapmux agent get <id>` and writes it in the decision log.
+  - A failed start can leave the new worktree and its branch behind. The driver finds them with `git worktree list` and writes them in the decision log. It checks that the branch starts at the wanted base and that no agent runs there.
+  - The next way then works in that worktree on that branch. A new start with LeapMux uses `--use-worktree <path>` and a new request id.
+  - When the next way cannot use the worktree, the driver makes another one. It deletes nothing, and the cleanup of step 9 covers the one that is left.
 - R14: The tabs stay open until the user authorizes the cleanup of step 9. The driver then closes each one with `--worktree keep`. When LeapMux refuses because a tab is busy or pinned, the driver leaves it open and tells the user. It does not pass `--allow-busy` and does not unpin a tab. It removes a worktree only as a separate step, with the approval and the checks of step 9.
 - R15: In Claude Code, a background command also has a time limit in a LeapMux tab, as in an unattended session. The driver passes the longest `timeout` there, for the wait and for the engine of deep-review.
 
@@ -183,7 +186,7 @@ A message without `--steer` waits until the running turn ends. An implementation
 
 ### D12: LeapMux makes the new worktree at the start of the worker
 
-The driver could also make the worktree first, and then start the worker in it. The spec file could then name the path. But a start that fails would leave a worktree without a worker, and two commands replace one.
+The driver could also make the worktree first, and then start the worker in it. The spec file could then name the path. But two commands would replace one. Both orders can leave a worktree without a worker, because LeapMux keeps the new worktree when the program of the worker does not start. The next way then works in that worktree (R13).
 
 ### D13: Only a question is for the driver
 

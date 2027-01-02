@@ -42,6 +42,13 @@ Your own tab is an agent tab, or a terminal tab in which the user started you by
 - A start that prints an id is not yet a worker that runs: LeapMux opens the tab first, and starts the program after that. So repeat the `leapmux agent get <id>` of the model check above until its `status` is no longer `starting`. `active` means that the program runs. `startup_failed` means that the start has failed, and `startup_error` says why. Do not run the second try then, because the same `--request-id` only returns this agent. Tell the user the startup error, and go on as step 0 says. When the status stays `starting` or is another one, take no other way: tell the user what it shows, and ask how to go on.
 - Write the id in the decision log, so that a later session can find the worker.
 - After a start in a new worktree, read the path of the worktree with `leapmux agent get <id>` and write it in the decision log.
+- A start with `--worktree` that has failed can leave the new worktree and its branch behind, without a worker. So run `git worktree list` before such a start, and again after it has failed. When the new branch stands there only now, and no agent runs in that worktree, go on there, because Git refuses a second worktree on the same branch:
+  1. Write the path and the branch in the decision log.
+  2. Check that `git rev-parse <new branch> <base>` prints the same commit twice, so that the work starts at the wanted base.
+  3. Write the path in the spec file, in place of the new branch to make.
+  4. Let the next way of step 0 work in that worktree on that branch. When you start a LeapMux worker anew instead, such as with another model, use `--use-worktree <path>` in place of `--worktree` and `--base`, and a new `--request-id`.
+
+  When the branch starts at another commit, or the next way cannot use that worktree, make another worktree on another branch. Do not delete the one that is left: keep it in the decision log for the cleanup of step 9.
 
 ## Wait
 
