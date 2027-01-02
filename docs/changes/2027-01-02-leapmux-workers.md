@@ -70,6 +70,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 | Answer a question of the question tool | `leapmux agent answer <id> <handle> --option <n>`, or `--text "<answer>"` |
 | Answer a question that ended the turn, or send a follow-up | `leapmux agent send <id> --file <file>` |
 | Correct the running work | `leapmux agent send <id> --file <file> --steer` |
+| Look at the messages that LeapMux still holds for the worker | `leapmux agent queue list <id>` |
 | Read the limits, the context and the cost | `leapmux agent usage <id>` |
 | Close the tab | `leapmux tab close <id> --worktree keep` |
 
@@ -82,8 +83,8 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 - R8: The wait.
   - It runs as a long-running command of the runtime, without `--timeout`. It ends when the worker settles, which means that its turn ended, or when a request waits.
   - Exit code 6 means that a time limit passed or that the tab was closed. `leapmux agent get <id>` shows which one. An agent keeps working after such a limit. The driver then starts the wait again, and does not start a second agent.
-  - A settled worker is not always a finished worker. The driver reads the last message, which can be the report or a question.
-  - After a usage limit, the driver sends the same worker a message to go on. `leapmux agent usage` shows the reset time.
+  - A settled worker is not always a finished worker. The driver reads the last message, which can be the report, a question or an error.
+  - After an error, the work is not finished. LeapMux itself sends the worker a message to go on: about 10 seconds after an error of the server, and shortly after the reset of a usage limit. `leapmux agent queue list <id>` shows this message. While it is there, the driver sends nothing and starts no other writer. It waits with `--until working`, and then with the plain wait. Only when there is no such message does the driver send one, after the reset time.
 - R9: A question of a worker. The driver answers it, or relays what only the user can answer, as with Orca. It always gives the handle of the request, so that an answer never reaches a request that it did not read. A message from the driver reaches the worker as a message of the driver, not of the user. So the driver says in it what the user decided.
 - R10: A permission request of a worker. The driver does not approve, deny or answer it. It tells the user that the request waits, what it asks, and the title of the tab. It says this once for each request.
   - The same rule applies to each other request that is not a question, such as a plan that waits for an approval.
