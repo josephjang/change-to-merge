@@ -6,9 +6,9 @@ Read this reference when the driver is Claude Code. It supplements the shared st
 
 | Name | Work | Tool | Model / effort |
 | --- | --- | --- | --- |
-| `design` | Step 2 design and proposal | Orca Claude worker; without Orca, see SKILL.md | `fable` / `high` (complex code design), or `opus` / `xhigh` (general or document-focused design); reserve `fable` / `max` for explicit highest-risk designs |
+| `design` | Step 2 design and proposal | Claude worker; without a worker program, see SKILL.md | `fable` / `high` (complex code design), or `opus` / `xhigh` (general or document-focused design); reserve `fable` / `max` for explicit highest-risk designs |
 | `design-review` | Step 2 decisions, step 3 design review, step 8 re-review of fixes | read-only Agent | `opus` / `xhigh` (or `opus` / `max` or `fable` / `high` for high-risk designs) |
-| `implementation` | Step 4 implementation | Orca Claude worker; without Orca, see SKILL.md | `opus` / `xhigh` |
+| `implementation` | Step 4 implementation | Claude worker; without a worker program, see SKILL.md | `opus` / `xhigh` |
 | `writing` | Step 7 questions, PR descriptions | Agent | `opus` / `high` (`xhigh` for complex review questions) |
 | `diagnosis` | Engine refusal/failure diagnosis | read-only Agent | `opus` / `high` (`xhigh` for complex code-path tracing) |
 | `gate` | Gate judgment sheet | two independent read-only Agents | `opus` / `xhigh` |
@@ -19,6 +19,8 @@ Use the Agent tool's `model` and `effort` fields; keep reviewers read-only.
 Use AskUserQuestion for decisions, one self-contained question per item.
 Continue an Agent with SendMessage, by its ID or name, to give it answers and corrections.
 The user's explicit model and effort override these defaults.
+
+For a LeapMux worker, use [references/leapmux.md](leapmux.md), with the provider `claude-code`.
 
 For an Orca worker, load the `orchestration` skill and use its version-matched guide and selected executable. The usual launch, with `ORCA` replaced by that executable, is:
 
@@ -36,7 +38,7 @@ If the user requests a Codex worker, use that worker's runtime reference for its
 
 ## Long-running commands
 
-Run the engine commands `review` and `answer` as background commands of the Bash tool, or of the PowerShell tool when the session runs commands with it. In an unattended session, such as `claude -p`, a background command has a time limit: 30 minutes or less by default, and at most 2 hours, or `BASH_MAX_TIMEOUT_MS` when that is longer. So pass the longest `timeout` explicitly. A local session has no such limit. In each session, the command stops when the session ends, so tell the user to keep the session open while a review runs. Keep the stdout and the stderr of each attempt in files of its own under `.audit/`. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime, approved flags and attempt number):
+Run the engine commands `review` and `answer` as background commands of the Bash tool, or of the PowerShell tool when the session runs commands with it. In an unattended session, such as `claude -p`, and in a LeapMux tab, a background command has a time limit: 30 minutes or less by default, and at most 2 hours, or `BASH_MAX_TIMEOUT_MS` when that is longer. So pass the longest `timeout` explicitly. Any other local session has no such limit. In each session, the command stops when the session ends, so tell the user to keep the session open while a review runs. Keep the stdout and the stderr of each attempt in files of its own under `.audit/`. Example for a review, after creating the output directory (substitute the concrete engine, PR, runtime, approved flags and attempt number):
 
 ```sh
 node <engine> review --runtime claude --pr <n> [--fix] > .audit/gate/review-1.stdout 2> .audit/gate/review-1.stderr
