@@ -44,10 +44,10 @@ In the new text, a worker program is a program that starts and supervises worker
   A request that only excludes one program, such as "do not use Orca", removes that program from the list. A request such as "use no worker program" names the last way. The driver writes the way and its reason in the decision log. When the way that the request names is not possible, it also tells the user why.
 - R2: LeapMux can start a worker when `LEAPMUX_CONTROL_SOCK` is set and `leapmux whoami` succeeds. Both parts are necessary. Without the variable, the command can still reach a running LeapMux, but the session has no tab that can hold a child tab. This also applies when the request names LeapMux.
 - R3: Orca can start a worker when three things are true. The first two are the conditions of today: the session has the `orchestration` skill, and the executable of that skill reports that Orca runs. The third is new: `ORCA orchestration task-list --json` does not fail with `no_active_sender_terminal`. This command only reads, so it starts no worker and leaves no record. With any other error of this command, only the first two conditions count, and R4 covers a start that fails later.
-- R4: When a worker cannot be started later in the run, the driver takes the next way of the list. Before that, it does three things:
-  - It makes sure that the failed start left no running worker, because a worktree has one writer. For LeapMux, `leapmux agent list --parent self` shows the tabs that this session opened.
-  - It tells the user why the start failed.
-  - It writes the reason and the new way in the decision log.
+- R4: When a worker cannot be started later in the run, the driver takes the next way of the list. It tells the user why, and writes the reason and the new way in the decision log.
+  - A start has failed only after the recovery of its program. For Orca, this is what the `orchestration` skill says about a failed or unknown start. An error such as `runtime_unavailable` is often temporary. For LeapMux, it is the second try of R7.
+  - When the failed start left a worker that runs, the driver keeps it and takes no other way, because a worktree has one writer. For LeapMux, `leapmux agent list --parent self` shows the tabs that this session opened.
+  - A LeapMux tab whose agent did not start stays open until the cleanup of step 9.
 
   A model or an effort that the program does not take is not such a failure. The rule of today for an unavailable model or effort applies to it.
 
@@ -79,7 +79,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
   - The spec file is the same as for an Orca worker. It also says how to ask: with the question tool, or by ending the turn with the question and the background that it needs. Before the worker ends its turn with a question or the report, it stops each background command that it started.
   - The command has no flag for permissions, so the defaults that the user set in LeapMux apply. The driver passes `--permissions bypass` only when the user asks for it.
   - The model is a name that `leapmux agent providers <provider> --options` lists. For a family name such as `opus`, the driver takes the entry of that family, such as `opus[1m]`.
-  - When the result of the start is not clear, the driver runs the same command again with the same `--request-id`. LeapMux then opens no second agent.
+  - When the start fails or its result is not clear, the driver runs the same command again with the same `--request-id`. LeapMux then opens no second agent.
   - The driver writes the id in the decision log. A later session can then find the worker.
 - R8: The wait.
   - It runs as a long-running command of the runtime. Its `--timeout` is below the time limit of that command, such as `90m`. It ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs.
