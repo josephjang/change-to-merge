@@ -28,14 +28,17 @@ LeapMux calls the machine that runs the agents a Worker. In this skill, a worker
 
 ## Start
 
-- Write the spec file as SKILL.md says, and add two things. First, how to ask: with the question tool, or by ending the turn with the question and the background that it needs. Second, that the worker stops each background command that it started before it ends its turn with a question or the report. While such a command runs, your wait does not end.
+- Write the spec file as SKILL.md says, and add these:
+  - How to ask: with the question tool, or by ending the turn with the question and the background that it needs.
+  - That the worker stops each background command that it started before it ends its turn with a question or the report. While such a command runs, your wait does not end.
+  - For a new worktree: the new branch, its base, and that the worker starts in its worktree. You cannot give the path, because it is not known before the start.
 - In the title, `<subject>` names the change and `<task>` names the work of this worker.
 - LeapMux does not refuse a model or an effort that it does not know: the worker starts, and then fails at its first turn or runs with another effort. So before the start, check that `leapmux agent providers <provider> --options` lists both. A family name such as `opus` stands for the entry of that family, such as `opus[1m]`, and you can pass it as it is. After the start, compare the model and the effort that `leapmux agent get <id>` shows with what you asked for, and tell the user about a difference.
 - Pass no flag for permissions, so that the defaults that the user set in LeapMux apply. Pass `--permissions bypass` only when the user asks for it.
 - When the start command fails or its result is not clear, run the same command again, with the same `--request-id` and the spec file unchanged. LeapMux then opens no second agent. The same id is only for a retry of the same start. Use a new `--request-id` when you change the command, and for each worker that you start anew, such as a replacement after the user closed the tab. After the second try, run `leapmux agent list --parent self`, which shows the agents that this session opened. When the worker of this start runs there, keep it. When the error prints a `leapmux agent launch-status` command, run that too. While it says that the start is in progress or unknown, the worker can still appear: take no other way, and ask the user when this does not change. Otherwise the start has failed, and step 0 says what follows.
 - A start that prints an id is not yet a worker that runs: LeapMux opens the tab first, and starts the program after that. So repeat the `leapmux agent get <id>` of the model check above until its `status` is no longer `starting`. `active` means that the program runs. `startup_failed` means that the start has failed, and `startup_error` says why. Do not run the second try then, because the same `--request-id` only returns this agent. Tell the user the startup error, and go on as step 0 says. When the status stays `starting` or is another one, take no other way: tell the user what it shows, and ask how to go on.
 - Write the id in the decision log, so that a later session can find the worker.
-- The path of a new worktree is not known before the start. So name the new branch and its base in the spec file, and say there that the worker starts in its worktree. After the start, read the path with `leapmux agent get <id>` and write it in the decision log.
+- After a start in a new worktree, read the path of the worktree with `leapmux agent get <id>` and write it in the decision log.
 
 ## Wait
 
