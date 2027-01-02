@@ -126,7 +126,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 - When a worker cannot be started later in the run, leave its program out and take the next way of that list that is possible. Tell the user why, and record the reason and the new way in the decision log.
   - A start has failed only after the recovery of its program: for Orca, what the `orchestration` skill says about a failed or unknown start; for LeapMux, what [references/leapmux.md](references/leapmux.md) says about a failed or unclear start. An error such as `runtime_unavailable` of Orca is often temporary.
   - When the failed start left a worker that runs, keep that worker and take no other way, because a worktree has one writer.
-  - A model or an effort that the program does not take is not a failed start: the rule for an unavailable capability applies (Who does each step).
+  - An error in the command is not a failed start of the program: a branch that exists, a base or a folder that does not exist, a flag that the program does not know, or a model or an effort that it does not take. Correct the command and start again. For a model or an effort, and for each other wrong value that comes from the request, tell the user, and the rule for an unavailable capability applies (Who does each step). When the corrected command fails too, the start has failed.
 - Read the settings file (Who does each step) when it exists.
 
 ## 1. Frame
