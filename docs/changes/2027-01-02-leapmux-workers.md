@@ -246,13 +246,23 @@ The work with a worker. In each case, the driver gives a small implementation to
 12. The user authorizes the cleanup after case 10. Expected: before that, the tab is open. After it, the tab is closed, and the worktree and its branch are still there until the driver removes them as a separate step.
 13. The user interrupts the worker in its tab. Expected: the driver asks the user how to go on, and sends nothing before the answer. After the user says to go on, it resumes the queue, and the same worker finishes the work.
 
-No case covers a real usage limit or an error of the server. The rule for them in R8 comes from the LeapMux source at e598adc, and nobody ran it.
+No case was planned for a real usage limit or an error of the server. The rule for them in R8 comes from the LeapMux source at e598adc. Case 11 met a usage limit by chance, as the results say.
 
 The command logs of the sessions, the list of child tabs and the commits of the samples must confirm what the agents report.
 
 Then a reader compares the new text with the old text. The check fails when a command for Orca changed, or when a place still says that only Orca can start a worker. It also fails when a protected word of `AGENTS.md` changed, or when the README and `SKILL.md` disagree.
 
-Results: open. No case has run yet.
+Results on 2027-01-02, on Linux, with Claude Code and LeapMux 0.0.1-dev (e598adc). The drivers and the workers ran on Sonnet. Each case gave the expected result, except case 11, which is open. The command logs, the lists of child tabs and the commits of the samples confirm the reports of the agents.
+
+- Cases 1 to 6, 8 to 10, 12 and 13 ran on the text of the commit "docs(readme): Describe LeapMux as a second worker program". The later commits did not change a rule that these cases use. They changed the start of a worker and added rules for errors and for a wait that fails.
+- Case 6 ran in an Orca terminal and in an Orca chat session. In both, `task-list` failed with `run_required`, which does not exclude Orca (D9). Orca showed no new Run.
+- Case 7 ran again after the last change of the start, on the text of the commit "fix(skill): Stop at an error of a worker that comes back". One earlier run does not count: its request demanded a worker. The driver then gave the two commands for a separate session, as the skill says.
+- In case 9, the first request was open for more than two minutes. The log shows one more wait for it, and no `approve`, `deny` or `answer`. The driver told the user once for each of the two requests.
+- Case 13 ran a second time with a slower check, because the first worker finished before the interrupt.
+- Case 11: the driver started a Codex worker with a model of the Codex reference. The Codex account then reached its usage limit, so the worker wrote nothing yet. LeapMux held no message to go on, because Codex gave the reset time only in the text of the error. The driver kept the worker, told the user and waited. R8 now covers this.
+- One case came from the work on this text. The request named an effort that the model does not have. The driver saw this in the list of LeapMux, took the default effort and told the user.
+
+An independent reader compared the new text with the old text, and found no fault in the points above. The reader found six gaps in the new reference: two medium and four low. The four commits from "fix(skill): Check the model and effort before a LeapMux start" to "fix(skill): Stop at an error of a worker that comes back" settle them.
 
 The facts in Table 3 come from checks on 2027-01-02, on Linux, with LeapMux 0.0.1-dev (e598adc) and Orca 1.4.329. The checks ran in Claude Code sessions in LeapMux tabs. Two rows also use the LeapMux source, as they say.
 
