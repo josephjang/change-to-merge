@@ -37,7 +37,7 @@ LeapMux calls the machine that runs the agents a Worker. In this skill, a worker
 
 Run the wait as a long-running command of the runtime, with a `--timeout` below the time limit of that command. In Claude Code, a background command has such a limit in a LeapMux tab, so pass the longest `timeout` there, for the wait and for the engine of deep-review.
 
-The plain wait, the one without `--until`, ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs. After each answer or message that you send, wait again. What you do next depends on what the wait shows:
+The plain wait, the one without `--until`, ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs. After each answer or message that you send, wait again, unless a wait for this worker still runs. What you do next depends on what the wait shows:
 
 - **A request waits.** Read it. Answer a question as "Questions" says. Leave each other request to the user, as "Permission requests" says.
 - **The worker settled.** It is not always finished. Read its last message:
@@ -48,6 +48,7 @@ The plain wait, the one without `--until`, ends when the worker settles or when 
 - **Exit code 6.** The time passed or the tab was closed. The state in the output says which one.
   - The time passed: the worker keeps working. Look at the requests, the queue and the last message. A paused queue means the same as an interrupt above. When nothing there needs you, run the same wait again. Do not start a second agent.
   - The tab was closed: read `leapmux agent messages <id> --include-closed`, and tell the user what is left. Ask before you start another worker.
+- **Another exit code, or a wait that was stopped.** The wait failed, not the worker. Run the same wait again, and start no second agent. When the wait fails again and again, tell the user.
 
 ## Questions
 
