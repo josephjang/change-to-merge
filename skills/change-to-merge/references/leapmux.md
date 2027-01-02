@@ -66,7 +66,7 @@ The plain wait, the one without `--until`, ends when the worker settles or when 
 - Answer a question yourself, or relay it when only the user can answer it, as SKILL.md says.
 - Always give the handle of the request, so that an answer never reaches a request that you did not read.
 - One answer covers all questions of a request. Send it only when you have a value for each one, from yourself or from the user. When there are several, write each value as `--option <question>:<n>` or `--text '<question>:<answer>'`.
-- Your message reaches the worker as a message from you, not from the user. So say in it what the user decided.
+- A message that you send with `leapmux agent send` reaches the worker as a message from you, not from the user. So say in it what the user decided. An answer that you give with `leapmux agent answer` names no sender, so the worker can take it for the word of the user. So choose an option yourself only for a question that you may answer, and say in a typed answer what the user decided and what you decided.
 
 ## Permission requests
 
