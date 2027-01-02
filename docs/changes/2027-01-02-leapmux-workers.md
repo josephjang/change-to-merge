@@ -76,13 +76,13 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 | Close the tab | `leapmux tab close <id> --worktree keep` |
 
 - R7: The start.
-  - The spec file is the same as for an Orca worker. It also says how to ask: with the question tool, or by ending the turn with the question and the background that it needs.
+  - The spec file is the same as for an Orca worker. It also says how to ask: with the question tool, or by ending the turn with the question and the background that it needs. Before the worker ends its turn with a question or the report, it stops each background command that it started.
   - The command has no flag for permissions, so the defaults that the user set in LeapMux apply. The driver passes `--permissions bypass` only when the user asks for it.
   - The model is a name that `leapmux agent providers <provider> --options` lists. For a family name such as `opus`, the driver takes the entry of that family, such as `opus[1m]`.
   - When the result of the start is not clear, the driver runs the same command again with the same `--request-id`. LeapMux then opens no second agent.
   - The driver writes the id in the decision log. A later session can then find the worker.
 - R8: The wait.
-  - It runs as a long-running command of the runtime, without `--timeout`. It ends when the worker settles, which means that its turn ended, or when a request waits.
+  - It runs as a long-running command of the runtime, without `--timeout`. It ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs.
   - Exit code 6 means that a time limit passed or that the tab was closed. `leapmux agent get <id>` shows which one. An agent keeps working after such a limit. The driver then starts the wait again, and does not start a second agent.
   - A settled worker is not always a finished worker. The driver reads the last message, which can be the report, a question or an error.
   - After an error, the work is not finished. LeapMux itself sends the worker a message to go on: about 10 seconds after an error of the server, and shortly after the reset of a usage limit. `leapmux agent queue list <id>` shows this message. While it is there, the driver sends nothing and starts no other writer. It waits with `--until working`, and then with the plain wait. Only when there is no such message does the driver send one, after the reset time.
@@ -252,6 +252,6 @@ Table 3. What the checks before this proposal showed.
 | Does Orca report that it runs in this session? | Yes, and `task-list --json` fails with `no_active_sender_terminal` and exit code 1 |
 | Which names of Claude models does LeapMux list? | `default`, `opus[1m]`, `fable[1m]`, `sonnet` and `haiku`. It is not known whether a start takes `opus` |
 | Does a background command have a time limit in this session? | Yes. A command with a limit of 3 seconds was stopped. The tool gives 30 minutes as the default and 2 hours as the maximum |
-| Does a turn that ended count as settled while a background command runs? | Probably not. One agent with such a command showed the state `working` and no running tool |
+| Does a turn that ended count as settled while a background command runs? | No. The agent keeps the state `working`. The LeapMux source at e598adc confirms this |
 | Which state does an agent show while a permission request is open? | Not checked. The help suggests `waiting_for_user`, and R10 relies on this. Case 9 tests it |
 | Does `leapmux agent usage` give a cost? | Not in this session. It gave the context and the reset time of the limit |
