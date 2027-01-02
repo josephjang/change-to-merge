@@ -77,7 +77,7 @@ The plain wait, the one without `--until`, ends when the worker settles or when 
 
 ## Corrections and follow-ups
 
-- Send a correction with `--steer`, so that it reaches the running work. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue: do not send it again.
+- Send a correction with `--steer`, so that it reaches the running work. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue: do not send it again. Run `leapmux agent queue list <id>` at once, because a paused queue is one cause. When the queue is paused, act on its reason before you wait again, as "Wait" says for a paused queue: after an interrupt or a pause by the user, ask the user how to go on. When it is not paused, the worker reads the message later, and you wait as usual.
 - Send a follow-up without `--steer`. The worker reads it after its running turn.
 - A message can fail to arrive, also the spec file of the start. The wait can then end all the same, and the last message of the worker is an old one. So after a wait that follows a message you sent, run `leapmux agent queue list <id>` before you take the last message as the result. Look at the state of each input:
   - `failed`: the message did not reach the worker. Retry it with `leapmux agent queue retry <id> <input>`. When `leapmux agent get <id>` shows `startup_failed`, do not retry it: the start has failed, as "Start" says.
