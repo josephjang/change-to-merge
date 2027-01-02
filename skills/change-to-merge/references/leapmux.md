@@ -62,7 +62,7 @@ Run the wait as a long-running command, as the runtime reference says, with a `-
 The plain wait, the one without `--until`, ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs. After each answer or message that you send, wait again, unless a wait for this worker still runs. What you do next depends on what the wait shows:
 
 - **A request waits.** Read it. Answer a question as "Questions" says. Leave each other request to the user, as "Permission requests" says.
-- **The worker settled.** It is not always finished. First check that your own last message arrived, as "Corrections and follow-ups" says. Then read the last message of the worker:
+- **The worker settled.** It is not always finished. First check that your own last message arrived, as "Corrections and follow-ups" says. When the queue is paused, such as after a crash of the worker's program, act on its reason as "Exit code 6" says before you send anything. Then read the last message of the worker:
   - The report: check the result, as SKILL.md says.
   - A question: see "Questions".
   - No message of the worker: read `leapmux agent get <id>`. The status `startup_failed` is a failed start, as "Start" says.
