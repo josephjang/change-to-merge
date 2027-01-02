@@ -42,7 +42,7 @@ The skill keeps its decision log and its working files in the folder `.audit/` o
 
 One review with its fixes can cost tens of USD. In Claude Code, the run budget of deep-review limits the cost of a review; `config show` of deep-review prints the budget before the run. Codex reports no cost, so a run in Codex has no budget. The skill states the expected cost and asks before a cost that you have not approved. The subagents and workers of the skill add the cost of their own models.
 
-In Claude Code, a review stops when you close the session, so keep the session open while a review runs. The same request continues a stopped review. You pay again only for the work that was in progress. An unattended session, such as `claude -p`, and a session in a LeapMux tab also stop a review after at most 2 hours. For a run that can take longer, set the environment variable `BASH_MAX_TIMEOUT_MS`, in milliseconds, before you start the session.
+In Claude Code, a review stops when you close the session, so keep the session open while a review runs. The same request continues a stopped review. You pay again only for the work that was in progress. An unattended session, such as `claude -p`, and a session in a LeapMux tab also stop a review after at most 2 hours. For a run that can take longer, set the environment variable `BASH_MAX_TIMEOUT_MS`, in milliseconds, before you start the session. For a LeapMux tab, set it in the startup file of your shell, such as `~/.zshrc`. Then open a new tab, or restart the agent in its tab. LeapMux starts the agent itself, so the agent does not get a variable that you set only in a terminal.
 
 ## Installation
 
