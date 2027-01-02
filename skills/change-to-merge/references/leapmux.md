@@ -51,8 +51,10 @@ The plain wait, the one without `--until`, ends when the worker settles or when 
   - The user interrupted the worker: ask the user how to go on, and send nothing before the answer. The interrupt pauses the queue, which `leapmux agent queue list <id>` shows. LeapMux then holds each message, and a wait does not end while it holds one. Only when the user wants the work to go on, run `leapmux agent queue resume <id>`, and send the worker what the user said.
 - **Exit code 6.** The time passed or the tab was closed. The state in the output says which one.
   - The time passed: the worker keeps working. Look at the requests, the queue and the last message. When the queue is paused, read the reason that `leapmux agent queue list <id>` gives. An interrupt or a pause by the user (`interrupted` or `manual`) is handled as the interrupt above, and a failed delivery as "Corrections and follow-ups" says. For any other reason, tell the user what it says and ask how to go on. When nothing there needs you, run the same wait again. Do not start a second agent. This does not replace the rule for the wait at an open request in "Permission requests".
-  - The tab was closed: read `leapmux agent messages <id> --include-closed`, and tell the user what is left. Ask before you start another worker. That start needs a new `--request-id`.
-- **Another exit code, or a wait that was stopped.** The wait failed, not the worker. Run the same wait again, and start no second agent. When the wait fails again and again, tell the user.
+  - The tab was closed, also when a new wait ends with exit code 4: read `leapmux agent messages <id> --include-closed`, and tell the user what is left. Ask before you start another worker. That start needs a new `--request-id`.
+- **Exit code 7, or a wait that was stopped.** The wait failed, not the worker. Run the same wait again, and start no second agent. When it fails again after that, tell the user.
+- **Exit code 4.** LeapMux does not find the worker. Compare the id with the one in the decision log, and correct it when it is wrong. When it is right, the tab was closed before this wait started: do what "Exit code 6" says for a closed tab.
+- **Any other exit code.** Read the error. When the command is wrong, correct it. Otherwise, such as for a missing sign-in or permission, tell the user what the error says. Do not repeat the same command, and start no second agent.
 
 ## Questions
 
