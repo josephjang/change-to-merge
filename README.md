@@ -98,6 +98,8 @@ The skill runs the engine of deep-review with Node, for example `node <engine> r
 
 An unattended run also needs approval for its other commands. Examples are `claude plugin list`, `claude plugin marketplace update`, `gh`, `git push`, `leapmux` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. When the base branch moved, the run also needs approval for `git push --force-with-lease=<branch>:<commit> <remote> HEAD:<branch>`. A rule that allows every `git push` also allows each force push. A rule that allows every `leapmux agent` command also allows `leapmux agent approve`, and `leapmux agent answer`, which can also approve a permission request.
 
+A worker in LeapMux does not get the permission mode of your session, or the rules that you gave only to that session. It has the permissions that you set in LeapMux. A Claude Code worker also reads the allow rules in your settings files. A Codex worker does not read them. When the worker still asks for a permission, an unattended run waits until somebody answers in the tab of the worker. So decide before such a run: set the permissions in LeapMux with `leapmux agent defaults`, or ask for no worker program. "With a worker program and without" says more about these permissions.
+
 The first rule allows the commands of the engine. To write it, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. Copy the second rule as it is. For example:
 
 ```json

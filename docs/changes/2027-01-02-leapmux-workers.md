@@ -123,7 +123,7 @@ Table 2. The places that change, by heading.
 | `references/codex.md` | Delegation and models | The item about workers names both programs, and keeps the Orca command |
 | `README.md` | the opening | LeapMux stands next to Orca |
 | `README.md` | What it costs | The limit of 2 hours for a review also applies in a LeapMux tab |
-| `README.md` | Allow rules for the engine | `leapmux` joins the examples of commands that need approval. A rule that allows each `leapmux agent` command also allows `leapmux agent approve`, and `leapmux agent answer`, which can also approve a prompt |
+| `README.md` | Allow rules for the engine | `leapmux` joins the examples of commands that need approval. A rule that allows each `leapmux agent` command also allows `leapmux agent approve`, and `leapmux agent answer`, which can also approve a permission request. A LeapMux worker does not get the permission mode of the driver's session. An unattended run waits at a permission request of the worker, and the text says what the user can do before the run |
 | `README.md` | Choosing the models | The reference to the section on Orca takes its new name |
 | `README.md` | With Orca and without | The heading becomes "With a worker program and without". The section gives the order of R1 and the rule of R10. It says that closing the tab of the driver also closes the tabs of its workers |
 | `README.md` | What was not tested | The three cases of "Non-Goals" join the list. "without Orca" becomes "without a worker program" |
