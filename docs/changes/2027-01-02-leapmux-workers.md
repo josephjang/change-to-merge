@@ -53,7 +53,7 @@ In the new text, a worker program is a program that starts and supervises worker
 
 ### The work with a LeapMux worker
 
-- R5: The table "Who does each step" gives the same work to the same place on both ways with a worker program. The design and the implementation go to a worker, which is a child tab in LeapMux. Reviews, gate judgments, diagnosis and prose stay in subagents.
+- R5: The table "Who does each step" gives the same work to the same place on both ways with a worker program. In LeapMux, a worker is a child tab.
 - R6: The commands for LeapMux and their limits stand in a new file, `references/leapmux.md`. The driver reads it only on the way with LeapMux. Table 1 gives the commands. The file also says:
   - When a command does not fit, `leapmux <command> --help` wins.
   - LeapMux calls the machine that runs the agents a Worker. In this skill, a worker is the agent that does the task.
@@ -63,8 +63,8 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 | Purpose | Command |
 | --- | --- |
 | Start a worker | `leapmux agent open --child --provider <claude-code or codex> --model <model> --effort <effort> --dir <absolute path of the worktree> --title "<subject>: <task>" --file .audit/<task>.md --request-id <id of your choice>` |
-| Start it in a new worktree | the same, with `--worktree <new branch> --base <branch>` added |
-| Wait | `leapmux agent wait <id>` |
+| Start it in a new worktree | the same, with `--worktree <new branch> --base <branch>` added. Here `--dir` is the current checkout |
+| Wait | `leapmux agent wait <id> --timeout 90m` |
 | Read the report | `leapmux agent messages <id> --limit 3 --markdown` |
 | Read a request | `leapmux agent requests <id>` |
 | Answer a question of the question tool | `leapmux agent answer <id> <handle> --option <n>`, or `--text "<answer>"` |
@@ -72,13 +72,13 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 | Correct the running work | `leapmux agent send <id> --file <file> --steer` |
 | Look at the messages that LeapMux still holds for the worker | `leapmux agent queue list <id>` |
 | Let a paused queue go on | `leapmux agent queue resume <id>` |
-| Read the limits, the context and the cost | `leapmux agent usage <id>` |
+| Read the cost and the reset time of a limit | `leapmux agent usage <id> --json` |
 | Close the tab | `leapmux tab close <id> --worktree keep` |
 
 - R7: The start.
   - The spec file is the same as for an Orca worker. It also says how to ask: with the question tool, or by ending the turn with the question and the background that it needs. Before the worker ends its turn with a question or the report, it stops each background command that it started.
   - The command has no flag for permissions, so the defaults that the user set in LeapMux apply. The driver passes `--permissions bypass` only when the user asks for it.
-  - The model is a name that `leapmux agent providers <provider> --options` lists. For a family name such as `opus`, the driver takes the entry of that family, such as `opus[1m]`.
+  - The driver passes the name of the model as it is, also a family name such as `opus`. When LeapMux refuses a name, the driver takes one that `leapmux agent providers <provider> --options` lists, with a new `--request-id`.
   - When the start fails or its result is not clear, the driver runs the same command again with the same `--request-id`. LeapMux then opens no second agent.
   - The driver writes the id in the decision log. A later session can then find the worker.
 - R8: The wait.
@@ -101,7 +101,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 
 ### The text
 
-- R16: The way with Orca keeps its launch commands, its spec file and its commands for corrections and questions. Only the check in step 0 (R3) and the rule for a failed start (R4) are new there.
+- R16: The way with Orca keeps its launch commands, its spec file and its commands for corrections and questions.
 - R17: Each place in Table 2 changes, and no text says any more that only Orca can start a worker. The words that `AGENTS.md` protects do not change. `AGENTS.md` and the manifests need no change.
 
 Table 2. The places that change, by heading.
@@ -120,10 +120,10 @@ Table 2. The places that change, by heading.
 | `references/codex.md` | Delegation and models | The item about workers names both programs, and keeps the Orca command |
 | `README.md` | the opening | LeapMux stands next to Orca |
 | `README.md` | What it costs | The limit of 2 hours for a review also applies in a LeapMux tab |
-| `README.md` | Allow rules for the engine | `leapmux` joins the examples of commands that need approval. A rule that allows each `leapmux agent` command also allows `leapmux agent approve` |
+| `README.md` | Allow rules for the engine | `leapmux` joins the examples of commands that need approval. A rule that allows each `leapmux agent` command also allows `leapmux agent approve`, and `leapmux agent answer`, which can also approve a prompt |
 | `README.md` | Choosing the models | The reference to the section on Orca takes its new name |
 | `README.md` | With Orca and without | The heading becomes "With a worker program and without". The section gives the order of R1 and the rule of R10. It says that closing the tab of the driver also closes the tabs of its workers |
-| `README.md` | What was not tested | The three cases of "Non-Goals" join the list |
+| `README.md` | What was not tested | The three cases of "Non-Goals" join the list. "without Orca" becomes "without a worker program" |
 
 ## Decisions
 
@@ -135,7 +135,7 @@ The program that the session runs in comes first, also when Orca could start a w
 
 ### D2: The skill uses the commands of LeapMux, not its skills
 
-LeapMux has skills of its own, such as `leapmux-delegate`. But change-to-merge has its own spec file and its own review rules, and two sets of rules can disagree. The cost: LeapMux is at a development version, `0.0.1-dev`, so a command can change. The help of the installed command therefore wins over the text.
+LeapMux has skills of its own, such as `leapmux-delegate`. But change-to-merge has its own spec file and its own review rules, and two sets of rules can disagree. The cost: LeapMux is at a development version, `0.0.1-dev`, so a command can change.
 
 ### D3: The LeapMux way follows the Orca way
 
@@ -188,7 +188,9 @@ LeapMux shows permission prompts, plans, forms and questions in one list. The ap
 
 ## Approval
 
-The maintainer approved D1 to D7 on 2027-01-02, before this text was written. D8 to D13 and the wording in Table 2 are not approved yet.
+The maintainer approved D1 to D7 on 2027-01-02, before this text was written. On the same day, before the review of the design, they gave a permission for the rest. The implementation can start without another question, unless the review changes one of D1 to D7 or needs a new important decision. The review did neither, so D8 to D13 and the wording in Table 2 go on under that permission.
+
+The review made the text more exact. The text now says what the driver does after an error, an interrupt, a closed tab, a time limit and a failed start. The wait at an open permission request no longer repeats without a pause, and several cases in "Verification" are harder to pass.
 
 All three reasons that can make an approval necessary are true.
 
@@ -210,7 +212,7 @@ All three reasons that can make an approval necessary are true.
 
 ## Risks
 
-- LeapMux can change a command before the text does. The driver then reads the help, which costs time. A start that still fails leads to the next way.
+- LeapMux can change a command before the text does. A command can then fail. A start that fails leads to the next way.
 - An unattended run waits at a permission request until the user answers. This is also so with Orca today.
 - A worker stops when the user closes the tab of the driver, because LeapMux closes the child tabs too. The README says so.
 - Step 0 runs one more command of Orca in each run outside LeapMux. When that check gives a false alarm, a user of Orca loses the workers. Case 6 in "Verification" tests this.
@@ -248,7 +250,7 @@ Then a reader compares the new text with the old text. The check fails when a co
 
 Results: open. No case has run yet.
 
-The facts in Table 3 come from read-only checks on 2027-01-02, on Linux, with LeapMux 0.0.1-dev and Orca 1.4.329. The checks ran in a Claude Code session in a LeapMux tab.
+The facts in Table 3 come from checks on 2027-01-02, on Linux, with LeapMux 0.0.1-dev (e598adc) and Orca 1.4.329. The checks ran in Claude Code sessions in LeapMux tabs. Two rows also use the LeapMux source, as they say.
 
 Table 3. What the checks before this proposal showed.
 
@@ -257,8 +259,8 @@ Table 3. What the checks before this proposal showed.
 | Does `leapmux whoami` show that the session is in a tab? | Yes, it prints the id of the tab. With a wrong socket in the variable, it fails with exit code 7 |
 | Does the command need the variable? | No. Without it, the command finds the running LeapMux and succeeds, but it names no tab |
 | Does Orca report that it runs in this session? | Yes, and `task-list --json` fails with `no_active_sender_terminal` and exit code 1 |
-| Which names of Claude models does LeapMux list? | `default`, `opus[1m]`, `fable[1m]`, `sonnet` and `haiku`. It is not known whether a start takes `opus` |
+| Which names of Claude models does LeapMux list? | `default`, `opus[1m]`, `fable[1m]`, `sonnet` and `haiku`. A start with `--model opus` also works, and the agent then runs on `opus[1m]` |
 | Does a background command have a time limit in this session? | Yes. A command with a limit of 3 seconds was stopped. The tool gives 30 minutes as the default and 2 hours as the maximum |
 | Does a turn that ended count as settled while a background command runs? | No. The agent keeps the state `working`. The LeapMux source at e598adc confirms this |
 | Which state does an agent show while a permission request is open? | `waiting_for_user` during a turn, and `idle` after it. This comes from the LeapMux source at e598adc, and case 9 tests it |
-| Does `leapmux agent usage` give a cost? | Not in this session. It gave the context and the reset time of the limit |
+| Does `leapmux agent usage` give a cost? | Yes, for a worker in Claude Code after its first turn. With `--json`, it also gives the reset time of the limit |
