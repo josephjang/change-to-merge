@@ -82,8 +82,10 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
   - When the result of the start is not clear, the driver runs the same command again with the same `--request-id`. LeapMux then opens no second agent.
   - The driver writes the id in the decision log. A later session can then find the worker.
 - R8: The wait.
-  - It runs as a long-running command of the runtime, without `--timeout`. It ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs.
-  - Exit code 6 means that a time limit passed or that the tab was closed. `leapmux agent get <id>` shows which one. An agent keeps working after such a limit. The driver then starts the wait again, and does not start a second agent.
+  - It runs as a long-running command of the runtime. Its `--timeout` is below the time limit of that command, such as `90m`. It ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs.
+  - Exit code 6 means that the time passed or that the tab was closed. The state in the output says which one.
+  - When the time passed, the agent keeps working. The driver looks at the requests, the queue and the last message. Then it waits again, and starts no second agent.
+  - When the tab was closed, the driver reads `leapmux agent messages <id> --include-closed` and tells the user what is left. It asks before it starts another worker.
   - A settled worker is not always a finished worker. The driver reads the last message, which can be the report, a question or an error.
   - After an error, the work is not finished. LeapMux itself sends the worker a message to go on: about 10 seconds after an error of the server, and shortly after the reset of a usage limit. `leapmux agent queue list <id>` shows this message. While it is there, the driver sends nothing and starts no other writer. It waits with `--until working`, and then with the plain wait. Only when there is no such message does the driver send one, after the reset time.
   - After the user interrupted the worker, the driver asks the user how to go on, and sends nothing before the answer. The interrupt pauses the queue, which `leapmux agent queue list <id>` shows. LeapMux then holds each message, and a wait does not end while it holds one. The driver runs `leapmux agent queue resume <id>` only when the user wants the work to go on.
