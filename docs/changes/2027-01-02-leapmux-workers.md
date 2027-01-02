@@ -65,7 +65,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 | Start a worker | `leapmux agent open --child --provider <claude-code or codex> --model <model> --effort <effort> --dir <absolute path of the worktree> --title "<subject>: <task>" --file .audit/<task>.md --request-id <id of your choice>` |
 | Start it in a new worktree | the same, with `--worktree <new branch> --base <branch>` added |
 | Wait | `leapmux agent wait <id>` |
-| Read the report | `leapmux agent messages <id> --full` |
+| Read the report | `leapmux agent messages <id> --limit 3 --markdown` |
 | Read a request | `leapmux agent requests <id>` |
 | Answer a question of the question tool | `leapmux agent answer <id> <handle> --option <n>`, or `--text "<answer>"` |
 | Answer a question that ended the turn, or send a follow-up | `leapmux agent send <id> --file <file>` |
