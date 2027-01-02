@@ -181,8 +181,7 @@ All checks ran on Linux. These were not tested:
 - a full run in Codex: only the installation was tested;
 - steps 2 to 4 without a worker program;
 - a driver in Codex with LeapMux;
-- a Codex worker in LeapMux that finishes its work: one was started and then reached its usage limit;
-- a LeapMux worker that goes on after a usage limit;
+- a LeapMux worker that goes on after a usage limit through a message of LeapMux itself: in the test, the driver sent the message;
 - a LeapMux worker that goes on after the session of the driver ended;
 - a full run with both allow rules: a short session tested them together;
 - each run on macOS and on Windows.
