@@ -93,7 +93,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
     - `active` means that the program runs.
     - `startup_failed` means that the start has failed. The same `--request-id` would only return this agent, so there is no second try. The user gets the startup error. When it names an argument, the driver can still correct the command once, as above.
     - When the status stays `starting` or is another one, the driver takes no other way. It tells the user what it shows and asks how to go on.
-  - The driver writes the id in the decision log. A later session can then find the worker.
+  - The driver writes the full `id` that `leapmux agent get <id>` prints in the decision log. A later session can then find the worker. The start prints a short form, which LeapMux does not find after the tab is closed.
 - R8: The wait.
   - It runs as a long-running command of the runtime. Its `--timeout` is below the time limit of that command, such as `90m`. It ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs.
   - Exit code 6 means that the time passed or that the tab was closed. The state in the output says which one.
