@@ -21,7 +21,7 @@ The first fault does not need LeapMux. It occurs in each session outside Orca wh
 - In a LeapMux tab, the design and the implementation go to a worker that the user can watch in its own tab.
 - Step 0 does not choose a program that cannot start a worker from this session.
 - A user of Orca sees no difference while Orca can start the worker.
-- The rules for a LeapMux worker are the rules for an Orca worker, with one exception for permission requests (D5).
+- The rules for a LeapMux worker are the rules for an Orca worker, with two exceptions. One is for permission requests (D5). The other is that a LeapMux worker starts no worker of its own (R7).
 
 ## Non-Goals
 
