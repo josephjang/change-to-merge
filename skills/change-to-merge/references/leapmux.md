@@ -6,16 +6,16 @@ LeapMux calls the machine that runs the agents a Worker. In this skill, a worker
 
 ## Commands
 
-`<id>` is the id that the start prints.
+`<id>` is the id that the start prints. Keep each title and each answer in single quotes: inside double quotes, the shell runs backticks and `$(...)` in the text and replaces `$NAME`. Write an apostrophe in the text as `'\''` in a POSIX shell and as `''` in PowerShell, as SKILL.md says for the commands of a new session.
 
 | Purpose | Command |
 | --- | --- |
-| Start a worker | `leapmux agent open --child --provider <claude-code or codex> --model <model> --effort <effort> --dir <absolute path of the worktree> --title "<subject>: <task>" --file .audit/<task>.md --request-id <id of your choice>` |
+| Start a worker | `leapmux agent open --child --provider <claude-code or codex> --model <model> --effort <effort> --dir <absolute path of the worktree> --title '<subject>: <task>' --file .audit/<task>.md --request-id <id of your choice>` |
 | Start it in a new worktree | the same, with `--worktree <new branch> --base <branch>` added. Here `--dir` is the current checkout |
 | Wait | `leapmux agent wait <id> --timeout 90m` |
 | Read the report | `leapmux agent messages <id> --limit 3 --markdown` |
 | Read a request | `leapmux agent requests <id>` |
-| Answer a question of the question tool | `leapmux agent answer <id> <handle> --option <n>`, or `--text "<answer>"` |
+| Answer a question of the question tool | `leapmux agent answer <id> <handle> --option <n>`, or `--text '<answer>'` |
 | Answer a question that ended the turn, or send a follow-up | `leapmux agent send <id> --file <file>` |
 | Correct the running work | `leapmux agent send <id> --file <file> --steer` |
 | Look at the messages that LeapMux still holds for the worker | `leapmux agent queue list <id>` |
@@ -54,7 +54,7 @@ The plain wait, the one without `--until`, ends when the worker settles or when 
 
 - Answer a question yourself, or relay it when only the user can answer it, as SKILL.md says.
 - Always give the handle of the request, so that an answer never reaches a request that you did not read.
-- One answer covers all questions of a request. Send it only when you have a value for each one, from yourself or from the user. When there are several, write each value as `--option <question>:<n>` or `--text "<question>:<answer>"`.
+- One answer covers all questions of a request. Send it only when you have a value for each one, from yourself or from the user. When there are several, write each value as `--option <question>:<n>` or `--text '<question>:<answer>'`.
 - Your message reaches the worker as a message from you, not from the user. So say in it what the user decided.
 
 ## Permission requests
