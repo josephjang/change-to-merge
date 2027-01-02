@@ -2,7 +2,7 @@
 
 change-to-merge is an agent skill for Claude Code and Codex. It carries a change in any repository from an issue or a request to merged pull requests. On the way, it writes a design or a change proposal and has it reviewed. It implements the change and opens the pull request. It has [deep-review](https://github.com/josephjang/deep-review) review the pull request and fix what it finds. Then it makes the pull requests ready to merge.
 
-The skill is a prompt. The session that runs it is the driver: it runs the commands, watches them, and checks each result. Work that needs judgment or prose goes to a stronger model, as a subagent. When [Orca](https://github.com/stablyai/orca) is available, that work can also go to a worker in a separate session.
+The skill is a prompt. The session that runs it is the driver: it runs the commands, watches them, and checks each result. Work that needs judgment or prose goes to a stronger model, as a subagent. When [LeapMux](https://github.com/leapmux/leapmux) or [Orca](https://github.com/stablyai/orca) can start a worker from your session, that work can also go to a worker in a separate session.
 
 ## What it does
 
@@ -42,7 +42,7 @@ The skill keeps its decision log and its working files in the folder `.audit/` o
 
 One review with its fixes can cost tens of USD. In Claude Code, the run budget of deep-review limits the cost of a review; `config show` of deep-review prints the budget before the run. Codex reports no cost, so a run in Codex has no budget. The skill states the expected cost and asks before a cost that you have not approved. The subagents and workers of the skill add the cost of their own models.
 
-In Claude Code, a review stops when you close the session, so keep the session open while a review runs. The same request continues a stopped review. You pay again only for the work that was in progress. An unattended session, such as `claude -p`, also stops a review after at most 2 hours. For a run that can take longer, set the environment variable `BASH_MAX_TIMEOUT_MS`, in milliseconds, before you start the session.
+In Claude Code, a review stops when you close the session, so keep the session open while a review runs. The same request continues a stopped review. You pay again only for the work that was in progress. An unattended session, such as `claude -p`, and a session in a LeapMux tab also stop a review after at most 2 hours. For a run that can take longer, set the environment variable `BASH_MAX_TIMEOUT_MS`, in milliseconds, before you start the session.
 
 ## Installation
 
@@ -96,7 +96,7 @@ In Codex, `codex plugin marketplace upgrade change-to-merge` and `codex plugin m
 
 The skill runs the engine of deep-review with Node, for example `node <engine> review --runtime claude --pr 12`. In the default permission mode, Claude Code asks before each command that no rule allows, except for some commands that only read, such as `ls`. An unattended run stops at the first such question. The two allow rules below, in `~/.claude/settings.json`, cover only the commands of the engine and the files in `.audit/`.
 
-An unattended run also needs approval for its other commands. Examples are `claude plugin list`, `claude plugin marketplace update`, `gh`, `git push` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. When the base branch moved, the run also needs approval for `git push --force-with-lease=<branch>:<commit> <remote> HEAD:<branch>`. A rule that allows every `git push` also allows each force push.
+An unattended run also needs approval for its other commands. Examples are `claude plugin list`, `claude plugin marketplace update`, `gh`, `git push`, `leapmux` and the checks of the repository. Some of them run before the first command of the engine. Allow them with rules of your own, or choose a permission mode for the run. When the base branch moved, the run also needs approval for `git push --force-with-lease=<branch>:<commit> <remote> HEAD:<branch>`. A rule that allows every `git push` also allows each force push. A rule that allows every `leapmux agent` command also allows `leapmux agent approve`, and `leapmux agent answer`, which can also approve a prompt.
 
 The first rule allows the commands of the engine. To write it, run `claude plugin list --json`. Take the `installPath` of `deep-review@deep-review`, with forward slashes. Replace its last folder, the version, with `*`, and add `/engine/main.mjs *`. Copy the second rule as it is. For example:
 
@@ -151,22 +151,36 @@ A table `[claude.<work>]` or `[codex.<work>]` sets `model`, `effort`, or both, f
 | `diagnosis` | The check of the code before the driver calls a refusal or a failure of the engine a defect |
 | `gate` | The two readers of a judgment sheet (step 6) |
 
-In a `claude` table, `model` is a name that the Agent tool and `claude --model` both take, such as `opus` or `sonnet`. In a `codex` table, it is the name of a Codex model. That model reaches a Codex worker, and it reaches a subagent only when the subagent tool of the Codex session takes a model. Otherwise the subagent runs on the model of your session. A model or an effort in your request comes first, then the file, then the default. A field that the file does not set keeps its default. An effort does not apply to small work that the driver does itself; see "With Orca and without". The models of the workers of deep-review are not in this file; deep-review has its own settings.
+In a `claude` table, `model` is a name that the Agent tool and `claude --model` both take, such as `opus` or `sonnet`. In a `codex` table, it is the name of a Codex model. That model reaches a Codex worker, and it reaches a subagent only when the subagent tool of the Codex session takes a model. Otherwise the subagent runs on the model of your session. A model or an effort in your request comes first, then the file, then the default. A field that the file does not set keeps its default. An effort does not apply to small work that the driver does itself; see "With a worker program and without". The models of the workers of deep-review are not in this file; deep-review has its own settings.
 
-## With Orca and without
+## With a worker program and without
 
-[Orca](https://github.com/stablyai/orca) starts and supervises separate agent sessions. The skill does not need it.
+A worker is an agent in a separate session, with its own context and model, which you can watch and interrupt. A worker program starts and supervises workers. The skill knows two, [LeapMux](https://github.com/leapmux/leapmux) and [Orca](https://github.com/stablyai/orca), and does not need either of them.
 
-With Orca, the skill gives the design and the implementation to a worker in a separate session, with its own context and model. A worker can also be of the other runtime, such as a Codex worker for a driver in Claude Code. You can ask for a separate session, and the skill sends corrections and questions through Orca.
+The skill takes the first of these ways that is possible:
 
-Without Orca, the driver makes a small design or implementation itself when its own model is the model for that work. It then works at the effort of your session. When your request or the settings file sets another effort for that work, the driver says that it does not apply it. In each other case, one subagent in the same session makes the design or the implementation. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file. It also gives you a command for each runtime. Each command starts a new session on that file. You can also ask the skill not to use Orca when Orca is available.
+1. the way that your request names;
+2. LeapMux, when your session runs in a LeapMux tab;
+3. Orca, when it can start a worker from your session;
+4. no worker program.
+
+A request such as "do not use Orca" excludes only that program. To exclude both, ask for no worker program. When a worker cannot be started later in the run, the skill takes the next way and tells you why.
+
+With a worker program, the skill gives the design and the implementation to a worker. When you ask for it, a worker can also be of the other runtime, such as a Codex worker for a driver in Claude Code. You can ask for a separate session, and the skill sends corrections and questions through the worker program.
+
+In LeapMux, each worker runs in a tab below the tab of the driver. It has the permissions that you set in LeapMux for agents that another agent opens. When it asks for a permission, or waits for the approval of a plan, you answer in its tab. The driver does not answer in your place: it tells you once what waits and in which tab. When you close the tab of the driver, LeapMux also closes the tabs of its workers, and their work stops.
+
+Without a worker program, the driver makes a small design or implementation itself when its own model is the model for that work. It then works at the effort of your session. When your request or the settings file sets another effort for that work, the driver says that it does not apply it. In each other case, one subagent in the same session makes the design or the implementation. The driver runs the reviews and the gates itself. When you ask for a separate session, the skill writes the task to a file. It also gives you a command for each runtime. Each command starts a new session on that file.
 
 ## What was not tested
 
 All checks ran on Linux. These were not tested:
 
 - a full run in Codex: only the installation was tested;
-- steps 2 to 4 without Orca;
+- steps 2 to 4 without a worker program;
+- a driver in Codex with LeapMux;
+- a LeapMux worker that goes on after a usage limit;
+- a LeapMux worker that goes on after the session of the driver ended;
 - a full run with both allow rules: a short session tested them together;
 - each run on macOS and on Windows.
 
