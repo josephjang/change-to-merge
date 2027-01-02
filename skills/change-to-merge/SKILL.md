@@ -1,6 +1,6 @@
 ---
 name: change-to-merge
-description: "Carry a change in any repository from where it stands to merged: an issue or request, a design or change proposal, the implementation, a review of the PR by deep-review, its fixes on the branch or as a stacked PR, the author's answers to its questions, and the PRs merge-ready, then merged and cleaned up when asked. The session that runs it drives the steps; work that needs judgment or prose goes to a stronger model, as a subagent or a separate Orca session. Use when asked to solve an issue end to end, write a proposal and implement it, review a PR with deep-review and apply its fixes, answer a review's questions, run a gate in a separate session, or get PRs merge-ready, including unattended runs."
+description: "Carry a change in any repository from where it stands to merged: an issue or request, a design or change proposal, the implementation, a review of the PR by deep-review, its fixes on the branch or as a stacked PR, the author's answers to its questions, and the PRs merge-ready, then merged and cleaned up when asked. The session that runs it drives the steps; work that needs judgment or prose goes to a stronger model, as a subagent or in a separate LeapMux or Orca session. Use when asked to solve an issue end to end, write a proposal and implement it, review a PR with deep-review and apply its fixes, answer a review's questions, run a gate in a separate session, or get PRs merge-ready, including unattended runs."
 ---
 
 # From a change to merged code
@@ -27,16 +27,18 @@ The session that runs this skill is the driver. Before using tools, read the mat
 - Claude Code: [references/claude.md](references/claude.md).
 - Codex: [references/codex.md](references/codex.md).
 
-The reference selects the models, worker and question tools, long-running command handling, and deep-review engine/runtime. Read only the matching reference unless explicitly delegating to the other runtime. A model, effort, or runtime the user names wins over the defaults. If a requested capability is unavailable, explain the limitation and use an available authorized equivalent, or stop at the actual blocker.
+The reference selects the models, worker and question tools, long-running command handling, and deep-review engine/runtime. Read only the matching runtime reference unless explicitly delegating to the other runtime. A model, effort, or runtime the user names wins over the defaults. If a requested capability is unavailable, explain the limitation and use an available authorized equivalent, or stop at the actual blocker.
 
 The driver can run on a fast model; send judgment and prose to a stronger model within the available tools and authorization.
+
+A worker is an agent in a separate session, with its own context and its own model, which the user can watch and interrupt. A worker program is a program that starts and supervises workers: LeapMux or Orca. Step 0 settles which one this run uses, or none. On the way with LeapMux, also read [references/leapmux.md](references/leapmux.md), which holds its commands and its limits; on each other way, leave it out.
 
 | Work | Where |
 | --- | --- |
 | Steps 0, 1, 5, 6, 8, 9: commands, watching, publish, commits, CI, merge, cleanup | driver |
-| Step 2: the design and the proposal | Orca worker; without Orca, the driver or one subagent |
+| Step 2: the design and the proposal | worker; without a worker program, the driver or one subagent |
 | Step 2: the decisions and their options; step 3: design review | read-only subagent |
-| Step 4: the implementation | Orca worker; without Orca, the driver or one subagent |
+| Step 4: the implementation | worker; without a worker program, the driver or one subagent |
 | Step 7: explanations and recommendations | subagent |
 | PR description and stacked PR description | subagent |
 | Before calling an engine refusal, retry, or failure a defect: read the code path and its proposal | read-only subagent |
@@ -65,37 +67,37 @@ When a value cannot be used, the work goes on. For a table or a key that this sk
 
 ## Work in a separate session
 
-On the way with Orca (step 0), use a separate Orca session (the `orchestration` skill) in these cases:
+On the way with LeapMux or with Orca (step 0), use a worker in these cases:
 
 - The user asks for one ("in a separate session", "in an independent session").
 - The work is long or fills the context: an implementation, a gate, a run of deep-review with its fixes.
 - The work needs a model other than the driver's.
 
-Use the `orchestration` skill and the worker-launch instructions in the runtime reference. Use a new worktree when another writer is active in this one. The spec file is the worker's whole context. It holds:
+For Orca, use the `orchestration` skill and the worker-launch instructions in the runtime reference. For LeapMux, start the worker as [references/leapmux.md](references/leapmux.md) says. Use a new worktree when another writer is active in this one. The spec file is the worker's whole context. It holds:
 
 - The worktree, the branch, the PR, and the head commit.
 - What is done and what remains.
 - The files to read first: the proposal and the repository's rules.
 - The steps of this skill that the worker owns, by number.
 - What is approved: the spend, the commands that cost money, and whether the worker pushes, publishes, or opens a PR. A worker that may push the branch may also make the push after the rebase of step 8, unless the user's request or rules forbid a force push or ask for a question first; write in the spec file which of the two holds. Say "ask before anything beyond them".
-- The choices of the request that the reader of the file cannot see otherwise: the way without Orca, a limit on force pushes, and a model or an effort that the request names, with the kind of work it is for.
+- The choices of the request that the reader of the file cannot see otherwise: the way that the request names, or a program that it excludes, a limit on force pushes, and a model or an effort that the request names, with the kind of work it is for.
 - The language for replies to the user, and that everything written into the repository follows its rules.
 - What to report at the end: commits by subject, the head of its last push of each branch, checks with counts, run ids, spend, and departures from the design.
 - For a subagent: return the questions that block it, with the work done so far.
 
-Send a correction or a follow-up to the same worker with `ORCA orchestration send --to <dispatch> --subject <s> --body-file <f>`, with `ORCA` replaced by the executable that the `orchestration` skill selects. Do not start a new worker for it. Answer a worker's question with `ORCA orchestration reply`. Relay a worker's question that only the user can answer, with the background it needs.
+Send a correction or a follow-up to the same worker. Do not start a new worker for it. With Orca, send it with `ORCA orchestration send --to <dispatch> --subject <s> --body-file <f>`, with `ORCA` replaced by the executable that the `orchestration` skill selects, and answer a worker's question with `ORCA orchestration reply`. With LeapMux, wait, answer and send as [references/leapmux.md](references/leapmux.md) says. Relay a worker's question that only the user can answer, with the background it needs.
 
 A subagent cannot ask the user during its work. When it returns its questions, answer those that you can answer yourself. Ask the user only those that only the user can answer, with the background they need. Then continue the same subagent with the answers, with the tool that the runtime reference names. Send a correction, such as an amendment from step 3, to the same subagent too. When the runtime cannot continue a subagent, start one new subagent with an amended spec file, and say so.
 
-### Without Orca
+### Without a worker program
 
 Take this way when step 0 chose it. Say in one line which way you chose and why.
 
 - Make a small design or implementation yourself only when your own model is the model that this skill selects for that work (Who does each step). Compare as exactly as the selected model is named: a family name such as `opus` matches any Opus model, and a full version that the request names matches only that version. When the tool that starts the subagent takes only family names, say that the exact version cannot be set, and use the family name. The effort does not count. Otherwise, and for a large one, give it to one subagent, with the same spec file as a worker. Large means that the work is long, or that it fills your context. When you do the work yourself and the request or the settings file sets an effort for it that is not the effort of your session, or you do not know the effort of your session, say in the line about your way that this effort is not applied. In Claude Code, the variable `CLAUDE_EFFORT` in the Bash tool gives the effort of your session.
 - Give work for which the request names another model to a subagent too.
 - Run the gates and the runs of deep-review with their fixes yourself.
-- A worker of the other runtime, such as a Codex worker in Claude Code, needs Orca. Do not start one, and say why.
-- When the user asks for a separate session, give the reason that step 0 found: Orca is not available, or the request chose this way. Write the spec file and give the two commands below, then stop. Do not start a subagent in place of that session. Each command starts a new session with this skill on that file, one for each runtime. `<spec file>` is its absolute path. Tell the user to run the command in the worktree that the spec file names, and give the path of that worktree, so that the new session loads the rules and the settings of that repository. Keep each prompt in single quotes: inside double quotes, a shell such as bash or PowerShell reads `$change` as a variable. When the path holds an apostrophe, escape it for the user's shell: as `'\''` in a POSIX shell, and as `''` in PowerShell. In cmd.exe, which does not read `$` and does not take single quotes, use double quotes instead.
+- A worker of the other runtime, such as a Codex worker in Claude Code, needs a worker program. Do not start one, and say why.
+- When the user asks for a separate session, give the reason that step 0 found: no worker program that the request allows can start a worker from this session, or the request chose this way. Write the spec file and give the two commands below, then stop. Do not start a subagent in place of that session. Each command starts a new session with this skill on that file, one for each runtime. `<spec file>` is its absolute path. Tell the user to run the command in the worktree that the spec file names, and give the path of that worktree, so that the new session loads the rules and the settings of that repository. Keep each prompt in single quotes: inside double quotes, a shell such as bash or PowerShell reads `$change` as a variable. When the path holds an apostrophe, escape it for the user's shell: as `'\''` in a POSIX shell, and as `''` in PowerShell. In cmd.exe, which does not read `$` and does not take single quotes, use double quotes instead.
 
 ```sh
 claude '/change-to-merge:change-to-merge <spec file>'
@@ -106,7 +108,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
 
 - Go on to the next step without waiting. Stop only at a decision the user owns or an actual blocker: a material design choice, required final design approval, a question of the review, a cost not yet approved, a merge, a force push (except the push after the rebase of step 8, under its conditions), a deletion.
 - At the end of each step, tell the user what was done and what comes next, in one or two lines.
-- A usage limit is not a failure. When a worker reports "hit its usage limit", or a deep-review worker fails with the provider's usage limit, wait until the reset time it gives. Then resume the same worker, or resume the same deep-review run: run the same `review` command again, and the engine continues from its ledger. Do not start a replacement run unless the user says so or the run cannot resume; say why. An intentional re-review of a changed head under step 8 is a new review, not a restart.
+- A usage limit is not a failure. When a worker reports "hit its usage limit", or a deep-review worker fails with the provider's usage limit, wait until the reset time it gives. Then resume the same worker (with LeapMux, as [references/leapmux.md](references/leapmux.md) says, because LeapMux itself sends the worker a message to go on), or resume the same deep-review run: run the same `review` command again, and the engine continues from its ledger. Do not start a replacement run unless the user says so or the run cannot resume; say why. An intentional re-review of a changed head under step 8 is a new review, not a restart.
 - Watch long-running commands until their terminal exit using the runtime reference. Renew any expiring monitor or wait; do not treat its expiry as the job ending.
 
 ## 0. Probe the environment once
@@ -116,7 +118,15 @@ codex '$change-to-merge:change-to-merge <spec file>'
 - Keep a decision log, worker specs and working files in `.audit/`, which you add to the exclude file of Git (`git rev-parse --git-path info/exclude` prints its path). Never commit them.
 - When the request includes a review (step 6), resolve the engine of deep-review now, as the runtime reference says. A missing engine or command then stops the run here, before the design and the implementation are paid for.
 - Before a run of deep-review, compare two plugins, each with the newest version that its own marketplace offers: the selected installed engine or plugin of deep-review, and this skill when it is installed as a plugin. The comparison needs a fresh view of each marketplace, taken as the runtime reference says. Versions have no order: an installed version that differs from the newest one is not the newest. When a plugin is not the newest, say so and offer to update it. When you cannot get a fresh view, say that the age was not checked. A new version of this skill loads in the next session, so go on with the text you have, unless the user wants to start again. Leave out each of the two that was loaded from a folder, such as a skills folder or a checkout.
-- Find out once whether Orca is available: the session has the `orchestration` skill, and the Orca executable of that skill reports that Orca runs. Then settle the way of this run. It is the way with Orca when Orca is available and the request does not choose the way without it. Otherwise it is the way without Orca. Record the way and its reason in the decision log.
+- Settle the way of this run once. It is the first entry of this list that is possible. Record the way and its reason in the decision log. When the way that the request names is not possible, also tell the user why.
+  1. The way that the request names, when the condition of that way below is true. "Use no worker program" names the last entry. A request that only excludes one program, such as "do not use Orca", names no way; it removes that program from this list.
+  2. The way with LeapMux, when the variable `LEAPMUX_CONTROL_SOCK` is set and `leapmux whoami` succeeds. Both are necessary: without the variable, the command can still reach a running LeapMux, but this session has no tab that can hold the tab of a worker.
+  3. The way with Orca, when the session has the `orchestration` skill, the Orca executable of that skill reports that Orca runs, and `ORCA orchestration task-list --environment local --json`, with `ORCA` replaced by that executable, does not fail with `no_active_sender_terminal`. That error means that Orca cannot start a worker from this session. With any other error of this command, only the first two conditions count.
+  4. The way without a worker program.
+- When a worker cannot be started later in the run, leave its program out and take the next way of that list that is possible. Tell the user why, and record the reason and the new way in the decision log.
+  - A start has failed only after the recovery of its program: for Orca, what the `orchestration` skill says about a failed or unknown start; for LeapMux, the second try that [references/leapmux.md](references/leapmux.md) describes. An error such as `runtime_unavailable` of Orca is often temporary.
+  - When the failed start left a worker that runs, keep that worker and take no other way, because a worktree has one writer.
+  - A model or an effort that the program does not take is not a failed start: the rule for an unavailable capability applies (Who does each step).
 - Read the settings file (Who does each step) when it exists.
 
 ## 1. Frame
@@ -145,7 +155,7 @@ For a non-trivial design, spawn a fresh read-only agent on the model for `design
 
 ## 4. Implement
 
-- When the change is large, give it to one worker in a separate session, or to one fresh agent in the worktree. Without Orca, "Work in a separate session" says who makes it. Give it the proposal as its spec, a suggested commit series, the repository's commit rules, and an order to report every departure from the design. Never put two writers in one worktree.
+- When the change is large, give it to one worker in a separate session, or to one fresh agent in the worktree. Without a worker program, "Work in a separate session" says who makes it. Give it the proposal as its spec, a suggested commit series, the repository's commit rules, and an order to report every departure from the design. Never put two writers in one worktree.
 - Send that worker or subagent mid-course corrections, such as amendments from step 3, rather than restarting it. For a runtime that cannot continue a subagent, see "Work in a separate session".
 - Review the diff yourself. Then re-run the repository's full checks at the head and keep the counts.
 - Explain each departure from the design to the user in detail, and ask the user about each one that changes behavior.
@@ -261,7 +271,7 @@ deep-review reviews a PR with model workers and, with `--fix`, fixes what it dec
 - Confirm that the PR was merged into the intended target and verify the merged result. Check linked issue status and close issues only as the repository's rules and the completed scope warrant. Safely fast-forward the local default branch when possible without disturbing local changes, another worktree or another writer; otherwise report what remains. Do not reset or overwrite local work.
 - Clean up only when the user authorizes deletion.
   - Determine the actual merge target and method, including a stacked PR's immediate target. Verify the PR was merged, its approved changes are incorporated, and the branch has no additional unmerged commits. Use ancestry when meaningful and merge records or patch/tree comparison at the relevant merge point for squash or rebase, not just a diff against today's default branch. Verify no other PR or writer still depends on the branch and no worktree has unsaved changes. If safety is uncertain, leave it in place and explain why.
-  - Remove only approved temporary worktrees, the `worktree-agent-*` worktrees of agents, and the Orca worktrees and workers that this work created after checking they are no longer needed and have no unpreserved changes.
+  - Remove only approved temporary worktrees, the `worktree-agent-*` worktrees of agents, and the worktrees and workers of LeapMux or Orca that this work created after checking they are no longer needed and have no unpreserved changes. Close the tabs of LeapMux as [references/leapmux.md](references/leapmux.md) says.
   - Leave the workspace the chat runs in, and say what it still holds.
 
 ## The reply

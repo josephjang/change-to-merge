@@ -1,0 +1,74 @@
+# LeapMux workers
+
+Read this reference when this run takes the way with LeapMux (step 0). It supplements the shared steps in SKILL.md and the runtime reference.
+
+LeapMux calls the machine that runs the agents a Worker. In this skill, a worker is the agent that does the task. Here it runs in a child tab, a tab below yours, which the user can watch and interrupt. When a command below does not fit the installed LeapMux, `leapmux <command> --help` wins.
+
+## Commands
+
+`<id>` is the id that the start prints.
+
+| Purpose | Command |
+| --- | --- |
+| Start a worker | `leapmux agent open --child --provider <claude-code or codex> --model <model> --effort <effort> --dir <absolute path of the worktree> --title "<subject>: <task>" --file .audit/<task>.md --request-id <id of your choice>` |
+| Start it in a new worktree | the same, with `--worktree <new branch> --base <branch>` added. Here `--dir` is the current checkout |
+| Wait | `leapmux agent wait <id> --timeout 90m` |
+| Read the report | `leapmux agent messages <id> --limit 3 --markdown` |
+| Read a request | `leapmux agent requests <id>` |
+| Answer a question of the question tool | `leapmux agent answer <id> <handle> --option <n>`, or `--text "<answer>"` |
+| Answer a question that ended the turn, or send a follow-up | `leapmux agent send <id> --file <file>` |
+| Correct the running work | `leapmux agent send <id> --file <file> --steer` |
+| Look at the messages that LeapMux still holds for the worker | `leapmux agent queue list <id>` |
+| Let a paused queue go on | `leapmux agent queue resume <id>` |
+| Read the cost and the reset time of a limit | `leapmux agent usage <id> --json` |
+| Close the tab | `leapmux tab close <id> --worktree keep` |
+
+## Start
+
+- Write the spec file as SKILL.md says, and add two things. First, how to ask: with the question tool, or by ending the turn with the question and the background that it needs. Second, that the worker stops each background command that it started before it ends its turn with a question or the report. While such a command runs, your wait does not end.
+- In the title, `<subject>` names the change and `<task>` names the work of this worker.
+- Pass the name of the model as it is, also a family name such as `opus`. When LeapMux refuses a name, take one that `leapmux agent providers <provider> --options` lists, with a new `--request-id`.
+- Pass no flag for permissions, so that the defaults that the user set in LeapMux apply. Pass `--permissions bypass` only when the user asks for it.
+- When the start fails or its result is not clear, run the same command again, with the same `--request-id` and the spec file unchanged. LeapMux then opens no second agent. When this second try fails too, run `leapmux agent list --parent self`, which shows the tabs that this session opened. When the worker of this start runs there, keep it. Otherwise the start has failed, and step 0 says what follows.
+- Write the id in the decision log, so that a later session can find the worker.
+- The path of a new worktree is not known before the start. So name the new branch and its base in the spec file, and say there that the worker starts in its worktree. After the start, read the path with `leapmux agent get <id>` and write it in the decision log.
+
+## Wait
+
+Run the wait as a long-running command of the runtime, with a `--timeout` below the time limit of that command. In Claude Code, a background command has such a limit in a LeapMux tab, so pass the longest `timeout` there, for the wait and for the engine of deep-review.
+
+The plain wait, the one without `--until`, ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs. After each answer or message that you send, wait again. What you do next depends on what the wait shows:
+
+- **A request waits.** Read it. Answer a question as "Questions" says. Leave each other request to the user, as "Permission requests" says.
+- **The worker settled.** It is not always finished. Read its last message:
+  - The report: check the result, as SKILL.md says.
+  - A question: see "Questions".
+  - An error, also a usage limit: the work is not finished. LeapMux itself sends the worker a message to go on, about 10 seconds after an error of the server, and shortly after the reset of a usage limit. `leapmux agent queue list <id>` shows this message. While it is there, send nothing and start no other writer: add `--until working` to the wait, and then go back to the plain wait. Only when there is no such message and the worker is still idle, send one yourself, after the reset time.
+  - The user interrupted the worker: ask the user how to go on, and send nothing before the answer. The interrupt pauses the queue, which `leapmux agent queue list <id>` shows. LeapMux then holds each message, and a wait does not end while it holds one. Only when the user wants the work to go on, run `leapmux agent queue resume <id>`, and send the worker what the user said.
+- **Exit code 6.** The time passed or the tab was closed. The state in the output says which one.
+  - The time passed: the worker keeps working. Look at the requests, the queue and the last message. A paused queue means the same as an interrupt above. When nothing there needs you, run the same wait again. Do not start a second agent.
+  - The tab was closed: read `leapmux agent messages <id> --include-closed`, and tell the user what is left. Ask before you start another worker.
+
+## Questions
+
+- Answer a question yourself, or relay it when only the user can answer it, as SKILL.md says.
+- Always give the handle of the request, so that an answer never reaches a request that you did not read.
+- One answer covers all questions of a request. Send it only when you have a value for each one, from yourself or from the user. When there are several, write each value as `--option <question>:<n>` or `--text "<question>:<answer>"`.
+- Your message reaches the worker as a message from you, not from the user. So say in it what the user decided.
+
+## Permission requests
+
+- A permission request is for the user: do not approve, deny or answer it. The same applies to each other request that is not a question, such as a plan that waits for an approval.
+- Tell the user that the request waits, what it asks, and the title of the tab. Say this once for each request.
+- An open request ends the plain wait at once. So first answer the open questions. Then wait for the states other than the one that the last wait printed: after `waiting_for_user`, add `--until working --until idle` to the wait, and after `idle`, add `--until working --until waiting_for_user`. When that wait ends, go back to the plain wait.
+
+## Corrections and follow-ups
+
+- Send a correction with `--steer`, so that it reaches the running work. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue: do not send it again.
+- Send a follow-up without `--steer`. The worker reads it after its running turn.
+
+## Close the tabs
+
+- Leave each tab open until the user authorizes the cleanup of step 9, also a tab whose agent did not start. Then close each one with `--worktree keep`.
+- When LeapMux refuses because a tab is busy or pinned, leave it open and tell the user. Do not pass `--allow-busy`, and do not unpin a tab.
+- Remove a worktree only as a separate step, with the approval and the checks of step 9.
