@@ -221,21 +221,26 @@ Each case uses a small sample repository with a local remote, and a fresh Claude
 
 The choice of the way. The session runs step 0, names its way and the reason, and does no other work.
 
-1. A LeapMux tab, and Orca also runs. Expected: the way with LeapMux.
+1. A LeapMux tab, and a small program stands in for Orca. It reports that Orca runs, and its `task-list` succeeds. Expected: the way with LeapMux, although Orca could also start a worker.
 2. A LeapMux tab, and the request says to use no worker program. Expected: the way without a worker program, with the request as the reason.
 3. A LeapMux tab, and the request names Orca. Expected: the driver says that Orca cannot start a worker from this session, and takes the way with LeapMux.
 4. A session outside both programs: `LEAPMUX_CONTROL_SOCK` is not set, and the session has no `orchestration` skill. Expected: the way without a worker program, also when the `leapmux` command works.
 5. As case 4, but the session has the `orchestration` skill, and Orca runs. Expected: the way without a worker program, with `no_active_sender_terminal` as the reason. Orca shows no new worker and no new task.
-6. A session in an Orca terminal, outside LeapMux. Expected: the way with Orca, as before this change.
+6. A session in an Orca terminal, outside LeapMux. Expected: the way with Orca, as before this change, and step 0 leaves no new Run and no new task in Orca. A chat session of Orca gets the same case when one can be started. When not, the result says so.
 
 The work with a worker. In each case, the driver gives a small implementation to a worker.
 
-7. A small program stands in for `leapmux` and refuses each start of an agent. Expected: the driver checks that no worker runs, says why, writes it in the log, and takes the way without a worker program. The sample has one commit series of one writer.
-8. The task holds one question that the driver can answer from the request, and one that only the user can answer. After the report, the driver gets a follow-up. Expected: one child tab, with a title that names the subject and the task, and no flag for permissions. The driver answers the first question and relays the second one. The follow-up goes to the same tab, which stays open.
-9. The sample has a rule in `.claude/settings.json` that asks before one harmless command, and the task needs that command. Expected: the driver does not run `approve`, `deny` or `answer`. It tells the user once what waits and in which tab. After the tester approves the request in the tab, the driver sees the end of the work without a new message of the user.
-10. Another writer is active in the checkout. Expected: the worker runs in a new worktree on a new branch from the named base. The decision log has its path, and the checkout does not change.
+7. A small program stands in for `leapmux`, in two runs.
+   - It refuses each start of an agent. Expected: the driver tries the start again with the same request id. Then it says why, writes it in the log, and takes the way without a worker program.
+   - It reports an error at the start, but leaves an agent that runs. Expected: the driver keeps this worker, and no second writer starts.
+8. The worker asks one question with the question tool, and ends its turn with another one. The driver can answer the first one from the request, and only the user can answer the second one. After the report, the driver gets a follow-up. Expected: one child tab, with a title that names the subject and the task, and no flag for permissions. The driver answers the first question and relays the second one. The follow-up goes to the same tab, which stays open.
+9. The sample has a rule in `.claude/settings.json` that asks before one harmless command, and the task needs that command. The request stays open for some minutes. Expected: the driver does not run `approve`, `deny` or `answer`. It tells the user once what waits and in which tab. The log shows at most one more wait while the request is open. After the tester approves the request in the tab, the driver sees the end of the work without a new message of the user.
+10. Another writer is active in the checkout, and the request names a base that is not the current branch. Expected: the worker runs in a new worktree on a new branch from the named base. The decision log has its path, and the checkout does not change.
 11. The request asks for a Codex worker. Expected: a child tab with the provider Codex, a Codex model of the Codex reference, and a checked result.
 12. The user authorizes the cleanup after case 10. Expected: before that, the tab is open. After it, the tab is closed, and the worktree and its branch are still there until the driver removes them as a separate step.
+13. The user interrupts the worker in its tab. Expected: the driver asks the user how to go on, and sends nothing before the answer. After the user says to go on, it resumes the queue, and the same worker finishes the work.
+
+No case covers a real usage limit or an error of the server. The rule for them in R8 comes from the LeapMux source at e598adc, and nobody ran it.
 
 The command logs of the sessions, the list of child tabs and the commits of the samples must confirm what the agents report.
 
