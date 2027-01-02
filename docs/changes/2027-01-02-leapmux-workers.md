@@ -78,7 +78,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 - R7: The start.
   - The spec file is the same as for an Orca worker. It also says how to ask: with the question tool, or by ending the turn with the question and the background that it needs. Before the worker ends its turn with a question or the report, it stops each background command that it started.
   - The command has no flag for permissions, so the defaults that the user set in LeapMux apply. The driver passes `--permissions bypass` only when the user asks for it.
-  - The driver passes the name of the model as it is, also a family name such as `opus`. When LeapMux refuses a name, the driver takes one that `leapmux agent providers <provider> --options` lists, with a new `--request-id`.
+  - LeapMux does not refuse a model or an effort that it does not know. So the driver checks before the start that `leapmux agent providers <provider> --options` lists both. A family name such as `opus` stands for the entry of that family, and the driver passes it as it is. After the start, the driver compares the model and the effort that `leapmux agent get <id>` shows, and tells the user about a difference.
   - When the start fails or its result is not clear, the driver runs the same command again with the same `--request-id`. LeapMux then opens no second agent.
   - The driver writes the id in the decision log. A later session can then find the worker.
 - R8: The wait.
@@ -261,6 +261,7 @@ Table 3. What the checks before this proposal showed.
 | Does the command need the variable? | No. Without it, the command finds the running LeapMux and succeeds, but it names no tab |
 | Does Orca report that it runs in this session? | Yes, and `task-list --json` fails with `no_active_sender_terminal` and exit code 1 |
 | Which names of Claude models does LeapMux list? | `default`, `opus[1m]`, `fable[1m]`, `sonnet` and `haiku`. A start with `--model opus` also works, and the agent then runs on `opus[1m]` |
+| Does a start refuse an unknown model or effort? | No. With an unknown model, the worker started and failed at its first turn. With an unknown effort, it ran with `high` and gave no message |
 | Does a background command have a time limit in this session? | Yes. A command with a limit of 3 seconds was stopped. The tool gives 30 minutes as the default and 2 hours as the maximum |
 | Does a turn that ended count as settled while a background command runs? | No. The agent keeps the state `working`. The LeapMux source at e598adc confirms this |
 | Which state does an agent show while a permission request is open? | `waiting_for_user` during a turn, and `idle` after it. This comes from the LeapMux source at e598adc, and case 9 tests it |
