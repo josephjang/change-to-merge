@@ -27,7 +27,7 @@ The first fault does not need LeapMux. It occurs in each session outside Orca wh
 
 - The four concerns of [change-to-merge#9](https://github.com/josephjang/change-to-merge/issues/9). The first two are: who may approve a permission request, and a check of read-only work. The other two are: direct messages of the user to a worker, and reviews in separate sessions. Each one needs one answer for both programs.
 - A setting that chooses the program. The request can name it.
-- A test of three cases that the text covers. The first is a Codex driver with LeapMux. The other two are going on after a usage limit, and going on after the end of the driver session. The README lists them as not tested.
+- A test of three cases that the text covers. The first is a Codex driver with LeapMux. The second is a worker that goes on after a usage limit through a message of LeapMux itself. The third is going on after the end of the driver session. The README lists them as not tested.
 
 ## Requirements
 
@@ -164,7 +164,7 @@ Table 2. The places that change, by heading.
 | `README.md` | Allow rules for the engine | `leapmux` joins the examples of commands that need approval. A rule that allows each `leapmux agent` command also allows `leapmux agent approve`, and `leapmux agent answer`, which can also approve a permission request. A LeapMux worker does not get the permission mode of the driver's session. An unattended run waits at a permission request of the worker, and the text says what the user can do before the run |
 | `README.md` | Choosing the models | The reference to the section on Orca takes its new name |
 | `README.md` | With Orca and without | The heading becomes "With a worker program and without". The section gives the order of R1 and the rule of R10. It says that closing the tab of the driver also closes the tabs of its workers |
-| `README.md` | What was not tested | The three cases of "Non-Goals" join the list. A Codex worker in LeapMux that finishes its work also joins it (case 11). "without Orca" becomes "without a worker program" |
+| `README.md` | What was not tested | The three cases of "Non-Goals" join the list. "without Orca" becomes "without a worker program" |
 
 ## Decisions
 
@@ -291,16 +291,16 @@ The command logs of the sessions, the list of child tabs and the commits of the 
 
 Then a reader compares the new text with the old text. The check fails when a command for Orca changed, or when a place still says that only Orca can start a worker. It also fails when a protected word of `AGENTS.md` changed, or when the README and `SKILL.md` disagree.
 
-Results on 2027-01-02, on Linux, with Claude Code and LeapMux 0.0.1-dev (e598adc). The drivers and the workers ran on Sonnet. Each case gave the expected result, except case 11, which is open. The command logs, the lists of child tabs and the commits of the samples confirm the reports of the agents.
+Results on 2027-01-02, on Linux, with Claude Code and LeapMux 0.0.1-dev (e598adc). The drivers and the workers ran on Sonnet, except the Codex worker of case 11. Each case gave the expected result. The command logs, the lists of child tabs and the commits of the samples confirm the reports of the agents.
 
 - Cases 1, 5, 7 to 10 and 13 ran again after the fixes of the review and of a second check of these fixes. They ran on the text of the commit "fix(skill): Pace two checks of a LeapMux worker". Two later commits changed only the rule for a full model version and the rule for the request id.
-- Cases 2, 3, 4, 6 and 12 ran only on an earlier text. It is the text of the commit "docs(readme): Describe LeapMux as a second worker program". The later commits did not change what these cases test. In step 0, they added only the condition that `leapmux whoami` prints a `tab_id`.
+- Cases 2, 3, 4, 6, 11 and 12 ran only on an earlier text. It is the text of the commit "docs(readme): Describe LeapMux as a second worker program". For cases 2, 3, 4, 6 and 12, the later commits did not change what the case tests. In step 0, they added only the condition that `leapmux whoami` prints a `tab_id`. For case 11, they changed the rules for the start and for a usage limit.
 - One more case tested this condition. A small program stood in for `leapmux` and printed no `tab_id`, and another one stood in for Orca. The driver took the way with Orca.
 - Case 6 ran in an Orca terminal and in an Orca chat session. In both, `task-list` failed with `run_required`, which does not exclude Orca (D9). Orca showed no new Run.
 - One run of case 7 does not count: its request demanded a worker. The driver then gave the two commands for a separate session, as the skill says.
 - In case 9, each of two requests was open for about one minute in the last run. In an earlier run, the first one was open for more than two minutes. The log shows one more wait for each request, and no `approve`, `deny` or `answer`. The driver told the user once for each request.
 - In case 13, the user answered that the worker goes on but leaves out one part. The driver looked at the queue, sent this, and resumed the queue last. The same worker finished the work without that part. No other message was in the queue.
-- Case 11: the driver started a Codex worker with a model of the Codex reference. The Codex account then reached its usage limit, so the worker wrote nothing yet. LeapMux held no message to go on, because Codex gave the reset time only in the text of the error. The driver kept the worker, told the user and waited. R8 now covers this. The README lists it as not tested.
+- Case 11: the driver started a Codex worker with a model of the Codex reference. The Codex account then reached its usage limit, so the worker wrote nothing yet. LeapMux held no message to go on, because Codex gave the reset time only in the text of the error. The driver kept the worker, told the user and waited for almost four hours. After the reset time, it sent the same worker a message to go on. The worker then made the commit, and the driver checked it: 2 tests passed. R8 now covers a limit without a message of LeapMux.
 - One case came from the work on this text. The request named an effort that the model does not have. The driver saw this in the list of LeapMux, took the default effort and told the user.
 - Another case came from a test of the fixes. The request named `claude-sonnet-5`. The driver said that LeapMux cannot set an exact version, and the worker ran on `sonnet`.
 - A start with a base that does not exist printed `disposition: not_sent` and opened no agent. No session tested how the driver corrects such a command.
