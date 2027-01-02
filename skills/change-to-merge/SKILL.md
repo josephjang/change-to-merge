@@ -73,7 +73,7 @@ On the way with LeapMux or with Orca (step 0), use a worker in these cases:
 - The work is long or fills the context: an implementation, a gate, a run of deep-review with its fixes.
 - The work needs a model other than the driver's.
 
-For Orca, use the `orchestration` skill and the worker-launch instructions in the runtime reference. For LeapMux, start the worker as [references/leapmux.md](references/leapmux.md) says. Use a new worktree when another writer is active in this one. The spec file is the worker's whole context. It holds:
+For Orca, use the `orchestration` skill and the worker-launch instructions in the runtime reference. For LeapMux, start the worker as [references/leapmux.md](references/leapmux.md) says. When a start fails, step 0 says what follows. Use a new worktree when another writer is active in this one. The spec file is the worker's whole context. It holds:
 
 - The worktree, the branch, the PR, and the head commit.
 - What is done and what remains.
