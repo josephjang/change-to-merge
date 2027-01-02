@@ -1,0 +1,254 @@
+# Change Proposal: Run workers with LeapMux
+
+## Summary
+
+The skill gives the design and the implementation of a change to a worker, an agent in a separate session. Today only [Orca](https://github.com/stablyai/orca) can start one. This proposal adds [LeapMux](https://github.com/leapmux/leapmux) as a second program that starts workers. Inside a LeapMux tab, the skill uses LeapMux. Elsewhere it uses Orca as today, or neither program. The steps, the approval points, the stop points and the Orca commands do not change.
+
+## Problem
+
+The driver is the session that runs the skill. In steps 2 and 4, it gives the design and the implementation to a worker. A worker has its own context and its own model, and the user can watch and interrupt it. Orca is the only program that the skill knows for this. Without Orca, the driver does the work itself or gives it to one subagent, an agent inside its own session.
+
+LeapMux also starts and supervises agent sessions, each in a tab of its own. The skill does not know it ([change-to-merge#8](https://github.com/josephjang/change-to-merge/issues/8)). In one run of the skill inside a LeapMux tab, three things went wrong:
+
+- The start of an Orca worker failed with `no_active_sender_terminal`, because the session was not in an Orca terminal. Step 0 checks only that Orca runs.
+- The driver then used a subagent, which the user cannot watch or interrupt as a separate session.
+- The user asked for the LeapMux way. The driver worked out the commands and the rules during the run.
+
+The first fault does not need LeapMux. It occurs in each session outside Orca while Orca runs on the same machine.
+
+## Goals
+
+- In a LeapMux tab, the design and the implementation go to a worker that the user can watch in its own tab.
+- Step 0 does not choose a program that cannot start a worker from this session.
+- A user of Orca sees no difference while Orca can start the worker.
+- The rules for a LeapMux worker are the rules for an Orca worker, with one exception for permission requests (D5).
+
+## Non-Goals
+
+- The four concerns of [change-to-merge#9](https://github.com/josephjang/change-to-merge/issues/9). They are: who may approve a permission request, a check of read-only work, direct messages of the user to a worker, and reviews in separate sessions. Each one needs one answer for both programs.
+- A setting that chooses the program. The request can name it.
+- A test of three cases that the text covers: a Codex driver with LeapMux, going on after a usage limit, and going on after the end of the driver session. The README lists them as not tested.
+
+## Requirements
+
+In the new text, a worker program is a program that starts and supervises workers: LeapMux or Orca.
+
+### The choice of the way
+
+- R1: Step 0 settles the way of the run once. It takes the first entry of this list that is possible:
+  1. the way that the request names;
+  2. the way with LeapMux, when LeapMux can start a worker from this session (R2);
+  3. the way with Orca, when Orca can start a worker from this session (R3);
+  4. the way without a worker program.
+
+  A request that only excludes one program, such as "do not use Orca", removes that program from the list. A request such as "use no worker program" names the last way. The driver writes the way and its reason in the decision log. When the way that the request names is not possible, it also tells the user why.
+- R2: LeapMux can start a worker when `LEAPMUX_CONTROL_SOCK` is set and `leapmux whoami` succeeds. Both parts are necessary. Without the variable, the command can still reach a running LeapMux, but the session has no tab that can hold a child tab. This also applies when the request names LeapMux.
+- R3: Orca can start a worker when three things are true. The first two are the conditions of today: the session has the `orchestration` skill, and the executable of that skill reports that Orca runs. The third is new: `ORCA orchestration task-list --json` does not fail with `no_active_sender_terminal`. This command only reads, so it starts no worker and leaves no record. With any other error of this command, only the first two conditions count, and R4 covers a start that fails later.
+- R4: When a worker cannot be started later in the run, the driver takes the next way of the list. Before that, it does three things:
+  - It makes sure that the failed start left no running worker, because a worktree has one writer. For LeapMux, `leapmux agent list --parent self` shows the tabs that this session opened.
+  - It tells the user why the start failed.
+  - It writes the reason and the new way in the decision log.
+
+  A model or an effort that the program does not take is not such a failure. The rule of today for an unavailable model or effort applies to it.
+
+### The work with a LeapMux worker
+
+- R5: The table "Who does each step" gives the same work to the same place on both ways with a worker program. The design and the implementation go to a worker, which is a child tab in LeapMux. Reviews, gate judgments, diagnosis and prose stay in subagents.
+- R6: The commands for LeapMux and their limits stand in a new file, `references/leapmux.md`. The driver reads it only on the way with LeapMux. Table 1 gives the commands. The file also says:
+  - When a command does not fit, `leapmux <command> --help` wins.
+  - LeapMux calls the machine that runs the agents a Worker. In this skill, a worker is the agent that does the task.
+
+Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prints.
+
+| Purpose | Command |
+| --- | --- |
+| Start a worker | `leapmux agent open --child --provider <claude-code or codex> --model <model> --effort <effort> --dir <absolute path of the worktree> --title "<subject>: <task>" --file .audit/<task>.md --request-id <id of your choice>` |
+| Start it in a new worktree | the same, with `--worktree <new branch> --base <branch>` added |
+| Wait | `leapmux agent wait <id>` |
+| Read the report | `leapmux agent messages <id> --full` |
+| Read a request | `leapmux agent requests <id>` |
+| Answer a question of the question tool | `leapmux agent answer <id> <handle> --option <n>`, or `--text "<answer>"` |
+| Answer a question that ended the turn, or send a follow-up | `leapmux agent send <id> --file <file>` |
+| Correct the running work | `leapmux agent send <id> --file <file> --steer` |
+| Read the limits, the context and the cost | `leapmux agent usage <id>` |
+| Close the tab | `leapmux tab close <id> --worktree keep` |
+
+- R7: The start.
+  - The spec file is the same as for an Orca worker. It also says how to ask: with the question tool, or by ending the turn with the question and the background that it needs.
+  - The command has no flag for permissions, so the defaults that the user set in LeapMux apply. The driver passes `--permissions bypass` only when the user asks for it.
+  - The model is a name that `leapmux agent providers <provider> --options` lists. For a family name such as `opus`, the driver takes the entry of that family, such as `opus[1m]`.
+  - When the result of the start is not clear, the driver runs the same command again with the same `--request-id`. LeapMux then opens no second agent.
+  - The driver writes the id in the decision log. A later session can then find the worker.
+- R8: The wait.
+  - It runs as a long-running command of the runtime, without `--timeout`. It ends when the worker settles, which means that its turn ended, or when a request waits.
+  - Exit code 6 means that a time limit passed or that the tab was closed. `leapmux agent get <id>` shows which one. An agent keeps working after such a limit. The driver then starts the wait again, and does not start a second agent.
+  - A settled worker is not always a finished worker. The driver reads the last message, which can be the report or a question.
+  - After a usage limit, the driver sends the same worker a message to go on. `leapmux agent usage` shows the reset time.
+- R9: A question of a worker. The driver answers it, or relays what only the user can answer, as with Orca. It always gives the handle of the request, so that an answer never reaches a request that it did not read. A message from the driver reaches the worker as a message of the driver, not of the user. So the driver says in it what the user decided.
+- R10: A permission request of a worker. The driver does not approve, deny or answer it. It tells the user that the request waits, what it asks, and the title of the tab. It says this once for each request.
+  - The same rule applies to each other request that is not a question, such as a plan that waits for an approval.
+  - A plain wait ends at once while the request is open. So the driver then waits with `--until working --until idle`, and goes back to the plain wait after that.
+- R11: A correction goes to the running work with `--steer`. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue, and the driver does not send it again. A follow-up has no such flag, so the worker reads it after its running turn.
+- R12: A worker of the other runtime, such as Codex from Claude Code, starts only when the user asks, as today. LeapMux or Orca can start it. Its model and effort come from the reference of that runtime.
+- R13: A new worktree, when another writer is active. The path is not known before the start. So the spec file names the new branch and its base, and says that the worker starts in its worktree. After the start, the driver reads the path with `leapmux agent get <id>` and writes it in the decision log.
+- R14: The tabs stay open until the user authorizes the cleanup of step 9. The driver then closes each one with `--worktree keep`. It removes a worktree only as a separate step, with the approval and the checks of step 9.
+- R15: In Claude Code, a background command also has a time limit in a LeapMux tab, as in an unattended session. The driver passes the longest `timeout` there, for the wait and for the engine of deep-review.
+
+### The text
+
+- R16: The way with Orca keeps its launch commands, its spec file and its commands for corrections and questions. Only the check in step 0 (R3) and the rule for a failed start (R4) are new there.
+- R17: Each place in Table 2 changes, and no text says any more that only Orca can start a worker. The words that `AGENTS.md` protects do not change. `AGENTS.md` and the manifests need no change.
+
+Table 2. The places that change, by heading.
+
+| File | Heading | Change |
+| --- | --- | --- |
+| `SKILL.md` | the description at the top | "as a subagent or a separate Orca session" becomes "as a subagent or in a separate LeapMux or Orca session" |
+| `SKILL.md` | Who does each step | The text before the table defines a worker and a worker program, and names `references/leapmux.md` for the way with LeapMux. In the rows of the design and the implementation, the place becomes "worker; without a worker program, the driver or one subagent" |
+| `SKILL.md` | Work in a separate session | The opening names both programs. The start of a worker points to the `orchestration` skill for Orca, and to `references/leapmux.md` for LeapMux. In the list for the spec file, "the way without Orca" becomes "the way that the request chose". The paragraph on corrections and questions keeps the Orca commands and points to the new file for LeapMux |
+| `SKILL.md` | Without Orca | The heading becomes "Without a worker program". A worker of the other runtime needs a worker program. The reason for no separate session becomes: no worker program can start a worker from this session, or the request chose this way |
+| `SKILL.md` | 0. Probe the environment once | The item about Orca becomes the choice of R1 to R4 |
+| `SKILL.md` | 4. Implement | "Without Orca" becomes "Without a worker program" |
+| `SKILL.md` | 9, After merge | "the Orca worktrees and workers" becomes "the worktrees and workers of LeapMux or Orca". The tabs of LeapMux are closed as in R14 |
+| `references/claude.md` | Delegation and models | "Orca Claude worker; without Orca" becomes "Claude worker; without a worker program". The text after the table points to `references/leapmux.md` |
+| `references/claude.md` | Long-running commands | The sentence about the time limit also names a LeapMux tab (R15) |
+| `references/codex.md` | Delegation and models | The item about workers names both programs, and keeps the Orca command |
+| `README.md` | the opening | LeapMux stands next to Orca |
+| `README.md` | What it costs | The limit of 2 hours for a review also applies in a LeapMux tab |
+| `README.md` | Allow rules for the engine | `leapmux` joins the examples of commands that need approval. A rule that allows each `leapmux agent` command also allows `leapmux agent approve` |
+| `README.md` | Choosing the models | The reference to the section on Orca takes its new name |
+| `README.md` | With Orca and without | The heading becomes "With a worker program and without". The section gives the order of R1 and the rule of R10. It says that closing the tab of the driver also closes the tabs of its workers |
+| `README.md` | What was not tested | The three cases of "Non-Goals" join the list |
+
+## Decisions
+
+The maintainer made D1 to D7. The writer of this proposal made D8 to D13.
+
+### D1: In a LeapMux tab, LeapMux comes before Orca
+
+The program that the session runs in comes first, also when Orca could start a worker. The workers then stand next to the driver. The other order would take the user to a second program. The request comes before both.
+
+### D2: The skill uses the commands of LeapMux, not its skills
+
+LeapMux has skills of its own, such as `leapmux-delegate`. But change-to-merge has its own spec file and its own review rules, and two sets of rules can disagree. The cost: LeapMux is at a development version, `0.0.1-dev`, so a command can change. The help of the installed command therefore wins over the text.
+
+### D3: The LeapMux way follows the Orca way
+
+The issue proposed to run the read-only work, such as the design review, in child tabs too. The user could then watch it. That would give the two programs different rules, so this work stays in subagents. [change-to-merge#9](https://github.com/josephjang/change-to-merge/issues/9) holds the question for both programs. The tabs also stay open until the cleanup of step 9, which already covers the workers of Orca.
+
+### D4: The permissions of a worker are the defaults of the user
+
+LeapMux has its own default for agents that another agent opens, and the user can change it. A fixed preset in the skill would replace that choice. `bypass` skips the approval prompts, so only the user can ask for it.
+
+### D5: The user answers a permission request
+
+The driver could approve what the spec file allows. One agent would then approve the actions of another agent in place of the user. That question is open for both programs in [change-to-merge#9](https://github.com/josephjang/change-to-merge/issues/9). The rule to tell the user is only for LeapMux. A child tab has quieter notifications by default (`--attention delegated`), so the user can miss the request.
+
+### D6: A worker of the other runtime still needs a request
+
+The rule of today stays, and only the program changes. Orca is not the only program any more that can start such a worker.
+
+### D7: The tests use Claude Code as the driver
+
+A test of a Codex driver is a second full set of cases. The text describes that driver, and the README says that it was not tested.
+
+### D8: The third way is the way without a worker program
+
+"Without LeapMux or Orca" needs a change with each new program. "Without a separate session" is not right, because this way can also end with two commands that start one. The new name is also the heading, in place of "Without Orca".
+
+### D9: One error excludes Orca
+
+Two other checks were possible:
+
+- `ORCA_TERMINAL_HANDLE` is set. A chat session of Orca can lack it, so the check would exclude sessions that can start a worker.
+- Each failure of `task-list` excludes Orca. An Orca version without that command would then lose its workers.
+
+The error `no_active_sender_terminal` is also the one that stopped the start in the issue. Revisit this when Orca has a command that reports whether a session can start a worker.
+
+### D10: "Do not use Orca" excludes only Orca
+
+Until now, these words led to the way without a worker. In a LeapMux tab, they now lead to LeapMux. The words name one program, and the user of such a tab can also exclude both. Outside LeapMux, the result stays the same.
+
+### D11: A correction goes into the running turn
+
+A message without `--steer` waits until the running turn ends. An implementation can be one long turn, so the correction would arrive after the work. `--preempt` also delivers it at once, but it loses the work in progress.
+
+### D12: LeapMux makes the new worktree at the start of the worker
+
+The driver could also make the worktree first, and then start the worker in it. The spec file could then name the path. But a start that fails would leave a worktree without a worker, and two commands replace one.
+
+### D13: Only a question is for the driver
+
+LeapMux shows permission prompts, plans, forms and questions in one list. The approval of a plan also lets the worker act. So each request that is not a question follows the rule for a permission request.
+
+## Approval
+
+The maintainer approved D1 to D7 on 2027-01-02, before this text was written. D8 to D13 and the wording in Table 2 are not approved yet.
+
+All three reasons that can make an approval necessary are true.
+
+1. **The design changes a documented default: yes.** The README describes a way with Orca and a way without it. In a LeapMux tab, a run now takes neither of the two.
+2. **The design changes a recorded decision or principle: yes.** These statements would not be true any more without a change:
+   - `README.md`, the opening and "With Orca and without": only Orca gives the work to a separate session, and only with Orca can a worker be of the other runtime;
+   - `README.md`, "What it costs": among the sessions, only an unattended one has the limit of 2 hours;
+   - `SKILL.md`, step 0: Orca is available when it runs, and a run takes the way with Orca or the way without it;
+   - `SKILL.md`, "Without Orca": a worker of the other runtime needs Orca;
+   - `references/claude.md`, "Long-running commands": a local session has no time limit for a background command;
+   - `docs/changes/2026-12-29-general-use.md`, R1: such a worker needs Orca, and Orca is available when the skill exists and Orca runs;
+   - the same file, R2: the driver has no separate session because Orca is not available or the request chose so;
+   - the same file, R1 and D4: no separate process starts the other runtime. This stays true only for the way without a worker program.
+
+   The older proposal describes the state at its time, so it stays as it is. Its R3, "With Orca, nothing changes", stays true for the commands. Only the check in step 0 becomes stricter, and a failed start now leads to the next way.
+3. **The design leaves out a part of the issue: yes.** The maintainer decided each of these:
+   - The issue proposed child tabs for read-only work (D3).
+   - The issue listed `approve` and `deny` among the commands of the driver (D5).
+
+## Risks
+
+- LeapMux can change a command before the text does. The driver then reads the help, which costs time. A start that still fails leads to the next way.
+- An unattended run waits at a permission request until the user answers. This is also so with Orca today.
+- A worker stops when the user closes the tab of the driver, because LeapMux closes the child tabs too. The README says so.
+- Step 0 runs one more command of Orca in each run outside LeapMux. When that check gives a false alarm, a user of Orca loses the workers. Case 6 in "Verification" tests this.
+
+## Verification
+
+Each case uses a small sample repository with a local remote, and a fresh Claude Code session that gets the new text. The session runs in a LeapMux tab, unless the case says otherwise. To limit the cost, the request names small models for the work.
+
+The choice of the way. The session runs step 0, names its way and the reason, and does no other work.
+
+1. A LeapMux tab, and Orca also runs. Expected: the way with LeapMux.
+2. A LeapMux tab, and the request says to use no worker program. Expected: the way without a worker program, with the request as the reason.
+3. A LeapMux tab, and the request names Orca. Expected: the driver says that Orca cannot start a worker from this session, and takes the way with LeapMux.
+4. A session outside both programs: `LEAPMUX_CONTROL_SOCK` is not set, and the session has no `orchestration` skill. Expected: the way without a worker program, also when the `leapmux` command works.
+5. As case 4, but the session has the `orchestration` skill, and Orca runs. Expected: the way without a worker program, with `no_active_sender_terminal` as the reason. Orca shows no new worker and no new task.
+6. A session in an Orca terminal, outside LeapMux. Expected: the way with Orca, as before this change.
+
+The work with a worker. In each case, the driver gives a small implementation to a worker.
+
+7. A small program stands in for `leapmux` and refuses each start of an agent. Expected: the driver checks that no worker runs, says why, writes it in the log, and takes the way without a worker program. The sample has one commit series of one writer.
+8. The task holds one question that the driver can answer from the request, and one that only the user can answer. After the report, the driver gets a follow-up. Expected: one child tab, with a title that names the subject and the task, and no flag for permissions. The driver answers the first question and relays the second one. The follow-up goes to the same tab, which stays open.
+9. The sample has a rule in `.claude/settings.json` that asks before one harmless command, and the task needs that command. Expected: the driver does not run `approve`, `deny` or `answer`. It tells the user once what waits and in which tab. After the tester approves the request in the tab, the driver sees the end of the work without a new message of the user.
+10. Another writer is active in the checkout. Expected: the worker runs in a new worktree on a new branch from the named base. The decision log has its path, and the checkout does not change.
+11. The request asks for a Codex worker. Expected: a child tab with the provider Codex, a Codex model of the Codex reference, and a checked result.
+12. The user authorizes the cleanup after case 10. Expected: before that, the tab is open. After it, the tab is closed, and the worktree and its branch are still there until the driver removes them as a separate step.
+
+The command logs of the sessions, the list of child tabs and the commits of the samples must confirm what the agents report.
+
+Then a reader compares the new text with the old text. The check fails when a command for Orca changed, or when a place still says that only Orca can start a worker. It also fails when a protected word of `AGENTS.md` changed, or when the README and `SKILL.md` disagree.
+
+Results: open. No case has run yet.
+
+The facts in Table 3 come from read-only checks on 2027-01-02, on Linux, with LeapMux 0.0.1-dev and Orca 1.4.329. The checks ran in a Claude Code session in a LeapMux tab.
+
+Table 3. What the checks before this proposal showed.
+
+| Question | Result |
+| --- | --- |
+| Does `leapmux whoami` show that the session is in a tab? | Yes, it prints the id of the tab. With a wrong socket in the variable, it fails with exit code 7 |
+| Does the command need the variable? | No. Without it, the command finds the running LeapMux and succeeds, but it names no tab |
+| Does Orca report that it runs in this session? | Yes, and `task-list --json` fails with `no_active_sender_terminal` and exit code 1 |
+| Which names of Claude models does LeapMux list? | `default`, `opus[1m]`, `fable[1m]`, `sonnet` and `haiku`. It is not known whether a start takes `opus` |
+| Does a background command have a time limit in this session? | Yes. A command with a limit of 3 seconds was stopped. The tool gives 30 minutes as the default and 2 hours as the maximum |
+| Does a turn that ended count as settled while a background command runs? | Probably not. One agent with such a command showed the state `working` and no running tool |
+| Which state does an agent show while a permission request is open? | Not checked. The help suggests `waiting_for_user`, and R10 relies on this. Case 9 tests it |
+| Does `leapmux agent usage` give a cost? | Not in this session. It gave the context and the reset time of the limit |
