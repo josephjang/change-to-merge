@@ -293,20 +293,25 @@ Then a reader compares the new text with the old text. The check fails when a co
 
 Results on 2027-01-02, on Linux, with Claude Code and LeapMux 0.0.1-dev (e598adc). The drivers and the workers ran on Sonnet. Each case gave the expected result, except case 11, which is open. The command logs, the lists of child tabs and the commits of the samples confirm the reports of the agents.
 
-- Cases 1 to 6, 8 to 10, 12 and 13 ran on an earlier text. It is the text of the commit "docs(readme): Describe LeapMux as a second worker program". Later commits changed the start of a worker, and the rules for errors and for a wait that fails. Cases 8 to 10, 12 and 13 use the start and the wait, and did not run again on the later text.
-- The fixes after the review of the pull request changed the start and the wait again. They also changed the check for LeapMux in step 0, which cases 1 and 3 to 6 use. No case ran again after these fixes.
+- Cases 1, 5, 7 to 10 and 13 ran again after the fixes of the review and of a second check of these fixes. They ran on the text of the commit "fix(skill): Pace two checks of a LeapMux worker". Two later commits changed only the rule for a full model version and the rule for the request id.
+- Cases 2, 3, 4, 6 and 12 ran only on an earlier text. It is the text of the commit "docs(readme): Describe LeapMux as a second worker program". The later commits did not change what these cases test. In step 0, they added only the condition that `leapmux whoami` prints a `tab_id`.
+- One more case tested this condition. A small program stood in for `leapmux` and printed no `tab_id`, and another one stood in for Orca. The driver took the way with Orca.
 - Case 6 ran in an Orca terminal and in an Orca chat session. In both, `task-list` failed with `run_required`, which does not exclude Orca (D9). Orca showed no new Run.
-- Case 7 ran again after these later commits, but before the fixes after the review. It ran on the text of the commit "fix(skill): Stop at an error of a worker that comes back". One earlier run does not count: its request demanded a worker. The driver then gave the two commands for a separate session, as the skill says.
-- In case 9, the first request was open for more than two minutes. The log shows one more wait for it, and no `approve`, `deny` or `answer`. The driver told the user once for each of the two requests.
-- Case 13 ran a second time with a slower check, because the first worker finished before the interrupt. Its result comes from the earlier text, which resumed the queue before the driver sent what the user said.
+- One run of case 7 does not count: its request demanded a worker. The driver then gave the two commands for a separate session, as the skill says.
+- In case 9, each of two requests was open for about one minute in the last run. In an earlier run, the first one was open for more than two minutes. The log shows one more wait for each request, and no `approve`, `deny` or `answer`. The driver told the user once for each request.
+- In case 13, the user answered that the worker goes on but leaves out one part. The driver looked at the queue, sent this, and resumed the queue last. The same worker finished the work without that part. No other message was in the queue.
 - Case 11: the driver started a Codex worker with a model of the Codex reference. The Codex account then reached its usage limit, so the worker wrote nothing yet. LeapMux held no message to go on, because Codex gave the reset time only in the text of the error. The driver kept the worker, told the user and waited. R8 now covers this. The README lists it as not tested.
 - One case came from the work on this text. The request named an effort that the model does not have. The driver saw this in the list of LeapMux, took the default effort and told the user.
+- Another case came from a test of the fixes. The request named `claude-sonnet-5`. The driver said that LeapMux cannot set an exact version, and the worker ran on `sonnet`.
+- A start with a base that does not exist printed `disposition: not_sent` and opened no agent. No session tested how the driver corrects such a command.
 
 An independent reader compared the new text with the old text, and found no fault in the points above. The reader found six gaps in the new reference: two medium and four low. Four commits settle them. The first is "fix(skill): Check the model and effort before a LeapMux start". The last is "fix(skill): Stop at an error of a worker that comes back".
 
-The facts in Table 3 come from checks on 2027-01-02, on Linux, with LeapMux 0.0.1-dev (e598adc) and Orca 1.4.329. The checks ran in Claude Code sessions in LeapMux tabs. Two rows also use the LeapMux source, as they say.
+After the fixes of the review, a second independent reader checked them against the LeapMux source. The reader found one high, four medium and two low gaps. Six commits settle them. The first is "fix(skill): Correct a LeapMux start that was not sent". The last is "fix(skill): Pace two checks of a LeapMux worker". The reader found no fault in the rules for permission requests, in the behavior with Orca and in the protected words.
 
-Table 3. What the checks before this proposal showed.
+The facts in Table 3 come from checks on 2027-01-02, on Linux, with LeapMux 0.0.1-dev (e598adc) and Orca 1.4.329. The checks ran in Claude Code sessions in LeapMux tabs. Three rows also use the LeapMux source, as they say.
+
+Table 3. What the checks showed.
 
 | Question | Result |
 | --- | --- |
@@ -314,6 +319,7 @@ Table 3. What the checks before this proposal showed.
 | Does the command need the variable? | No. Without it, the command finds the running LeapMux and succeeds, but it names no tab |
 | Does Orca report that it runs in this session? | Yes, and `task-list --json` fails with `no_active_sender_terminal` and exit code 1 |
 | Which names of Claude models does LeapMux list? | `default`, `opus[1m]`, `fable[1m]`, `sonnet` and `haiku`. A start with `--model opus` also works, and the agent then runs on `opus[1m]` |
+| Can a start set a full version of a Claude model? | No. With `--model claude-sonnet-5-6`, LeapMux started the program with `--model sonnet`. Its source at e598adc does this for each Claude model |
 | Does a start refuse an unknown model or effort? | No. With an unknown model, the worker started and failed at its first turn. With an unknown effort, it ran with `high` and gave no message |
 | Does a background command have a time limit in this session? | Yes. A command with a limit of 3 seconds was stopped. The tool gives 30 minutes as the default and 2 hours as the maximum |
 | Does a turn that ended count as settled while a background command runs? | No. The agent keeps the state `working`. The LeapMux source at e598adc confirms this |
