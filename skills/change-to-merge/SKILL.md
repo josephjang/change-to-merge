@@ -124,7 +124,7 @@ codex '$change-to-merge:change-to-merge <spec file>'
   3. The way with Orca, when the session has the `orchestration` skill, the Orca executable of that skill reports that Orca runs, and `ORCA orchestration task-list --environment local --json`, with `ORCA` replaced by that executable, does not fail with `no_active_sender_terminal`. That error means that Orca cannot start a worker from this session. With any other error of this command, only the first two conditions count.
   4. The way without a worker program.
 - When a worker cannot be started later in the run, leave its program out and take the next way of that list that is possible. Tell the user why, and record the reason and the new way in the decision log.
-  - A start has failed only after the recovery of its program: for Orca, what the `orchestration` skill says about a failed or unknown start; for LeapMux, the second try that [references/leapmux.md](references/leapmux.md) describes. An error such as `runtime_unavailable` of Orca is often temporary.
+  - A start has failed only after the recovery of its program: for Orca, what the `orchestration` skill says about a failed or unknown start; for LeapMux, what [references/leapmux.md](references/leapmux.md) says about a failed or unclear start. An error such as `runtime_unavailable` of Orca is often temporary.
   - When the failed start left a worker that runs, keep that worker and take no other way, because a worktree has one writer.
   - A model or an effort that the program does not take is not a failed start: the rule for an unavailable capability applies (Who does each step).
 - Read the settings file (Who does each step) when it exists.
