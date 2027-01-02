@@ -20,6 +20,8 @@ LeapMux calls the machine that runs the agents a Worker. In this skill, a worker
 | Correct the running work | `leapmux agent send <id> --file <file> --steer` |
 | Look at the messages that LeapMux still holds for the worker | `leapmux agent queue list <id>` |
 | Let a paused queue go on | `leapmux agent queue resume <id>` |
+| Retry a message that did not arrive | `leapmux agent queue retry <id> <input>`, with `--confirm-uncertain` for the state `delivery_uncertain` |
+| Remove a message from the queue | `leapmux agent queue remove <id> <input>` |
 | Read the cost and the reset time of a limit | `leapmux agent usage <id> --json` |
 | Close the tab | `leapmux tab close <id> --worktree keep` |
 
@@ -41,14 +43,14 @@ Run the wait as a long-running command of the runtime, with a `--timeout` below 
 The plain wait, the one without `--until`, ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs. After each answer or message that you send, wait again, unless a wait for this worker still runs. What you do next depends on what the wait shows:
 
 - **A request waits.** Read it. Answer a question as "Questions" says. Leave each other request to the user, as "Permission requests" says.
-- **The worker settled.** It is not always finished. Read its last message:
+- **The worker settled.** It is not always finished. First check that your own last message arrived, as "Corrections and follow-ups" says. Then read the last message of the worker:
   - The report: check the result, as SKILL.md says.
   - A question: see "Questions".
   - No message of the worker: read `leapmux agent get <id>`. The status `startup_failed` is a failed start, as "Start" says.
   - An error, also a usage limit: the work is not finished. LeapMux can itself send the worker a message to go on: about 10 seconds after an error of the server, and shortly after the reset of a usage limit when the runtime gave LeapMux the reset time. `leapmux agent queue list <id>` shows this message. While it is there, send nothing and start no other writer: add `--until working` to the wait, and then go back to the plain wait. Only when there is no such message and the worker is still idle, send one yourself, after the reset time that the error or `leapmux agent usage <id> --json` gives. A usage limit is never a reason to stop: each time the worker reports one, also after your message, wait for the reset time and let the same worker go on. When another error comes back after your message, such as an expired login, stop and tell the user.
   - The user interrupted the worker: ask the user how to go on, and send nothing before the answer. The interrupt pauses the queue, which `leapmux agent queue list <id>` shows. LeapMux then holds each message, and a wait does not end while it holds one. Only when the user wants the work to go on, run `leapmux agent queue resume <id>`, and send the worker what the user said.
 - **Exit code 6.** The time passed or the tab was closed. The state in the output says which one.
-  - The time passed: the worker keeps working. Look at the requests, the queue and the last message. A paused queue means the same as an interrupt above. When nothing there needs you, run the same wait again. Do not start a second agent.
+  - The time passed: the worker keeps working. Look at the requests, the queue and the last message. When the queue is paused, read the reason that `leapmux agent queue list <id>` gives. An interrupt or a pause by the user (`interrupted` or `manual`) is handled as the interrupt above, and a failed delivery as "Corrections and follow-ups" says. For any other reason, tell the user what it says and ask how to go on. When nothing there needs you, run the same wait again. Do not start a second agent.
   - The tab was closed: read `leapmux agent messages <id> --include-closed`, and tell the user what is left. Ask before you start another worker. That start needs a new `--request-id`.
 - **Another exit code, or a wait that was stopped.** The wait failed, not the worker. Run the same wait again, and start no second agent. When the wait fails again and again, tell the user.
 
@@ -69,6 +71,10 @@ The plain wait, the one without `--until`, ends when the worker settles or when 
 
 - Send a correction with `--steer`, so that it reaches the running work. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue: do not send it again.
 - Send a follow-up without `--steer`. The worker reads it after its running turn.
+- A message can fail to arrive, also the spec file of the start. The wait can then end all the same, and the last message of the worker is an old one. So after a wait that follows a message you sent, run `leapmux agent queue list <id>` before you take the last message as the result. Look at the state of each input:
+  - `failed`: the message did not reach the worker. Retry it with `leapmux agent queue retry <id> <input>`. When `leapmux agent get <id>` shows `startup_failed`, do not retry it: the start has failed, as "Start" says.
+  - `delivery_uncertain`: the message may have reached the worker. Look in `leapmux agent messages <id>` for the message, and for work or a reply of the worker that follows from it, because LeapMux does not always record the message itself. When it arrived, remove the input with `leapmux agent queue remove <id> <input>`. When it did not, retry it with `--confirm-uncertain`.
+  - Then run `leapmux agent queue resume <id>` when the queue is still paused for the failed delivery, and wait again. Do not send the message a second time with `leapmux agent send`. When the retry fails too, tell the user.
 
 ## Close the tabs
 
