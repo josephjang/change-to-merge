@@ -92,7 +92,7 @@ Table 1. The LeapMux commands of the skill. `<id>` is the id that the start prin
 - R9: A question of a worker. The driver answers it, or relays what only the user can answer, as with Orca. It always gives the handle of the request, so that an answer never reaches a request that it did not read. A message from the driver reaches the worker as a message of the driver, not of the user. So the driver says in it what the user decided.
 - R10: A permission request of a worker. The driver does not approve, deny or answer it. It tells the user that the request waits, what it asks, and the title of the tab. It says this once for each request.
   - The same rule applies to each other request that is not a question, such as a plan that waits for an approval.
-  - A plain wait ends at once while the request is open. So the driver then waits with `--until working --until idle`, and goes back to the plain wait after that.
+  - An open request ends a plain wait at once. So the driver first answers the open questions. Then it waits for another state than the one that the last wait printed. After `waiting_for_user`, it uses `--until working --until idle`. After `idle`, it uses `--until working --until waiting_for_user`. Then it goes back to the plain wait.
 - R11: A correction goes to the running work with `--steer`. An idle worker takes it as a usual message. When the command fails with `conflict`, the message stays in the queue, and the driver does not send it again. A follow-up has no such flag, so the worker reads it after its running turn.
 - R12: A worker of the other runtime, such as Codex from Claude Code, starts only when the user asks, as today. LeapMux or Orca can start it. Its model and effort come from the reference of that runtime.
 - R13: A new worktree, when another writer is active. The path is not known before the start. So the spec file names the new branch and its base, and says that the worker starts in its worktree. After the start, the driver reads the path with `leapmux agent get <id>` and writes it in the decision log.
@@ -255,5 +255,5 @@ Table 3. What the checks before this proposal showed.
 | Which names of Claude models does LeapMux list? | `default`, `opus[1m]`, `fable[1m]`, `sonnet` and `haiku`. It is not known whether a start takes `opus` |
 | Does a background command have a time limit in this session? | Yes. A command with a limit of 3 seconds was stopped. The tool gives 30 minutes as the default and 2 hours as the maximum |
 | Does a turn that ended count as settled while a background command runs? | No. The agent keeps the state `working`. The LeapMux source at e598adc confirms this |
-| Which state does an agent show while a permission request is open? | Not checked. The help suggests `waiting_for_user`, and R10 relies on this. Case 9 tests it |
+| Which state does an agent show while a permission request is open? | `waiting_for_user` during a turn, and `idle` after it. This comes from the LeapMux source at e598adc, and case 9 tests it |
 | Does `leapmux agent usage` give a cost? | Not in this session. It gave the context and the reset time of the limit |
