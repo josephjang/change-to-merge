@@ -52,7 +52,7 @@ Your own tab is an agent tab, or a terminal tab in which the user started you by
 
 ## Wait
 
-Run the wait as a long-running command of the runtime, with a `--timeout` below the time limit of that command. In Claude Code, a background command has such a limit in a LeapMux tab, so pass the longest `timeout` there, for the wait and for the engine of deep-review.
+Run the wait as a long-running command, as the runtime reference says, with a `--timeout` below the time limit of that command.
 
 The plain wait, the one without `--until`, ends when the worker settles or when a request waits. Settled means that the turn ended and that none of its background tasks runs. After each answer or message that you send, wait again, unless a wait for this worker still runs. What you do next depends on what the wait shows:
 
